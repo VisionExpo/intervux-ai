@@ -36,6 +36,27 @@ class OpenInvitation(BaseModel):
     job_title: str
 
 
+class JobApplicationResult(BaseModel):
+    score: int
+    selected: bool
+    missing_skills: List[str]
+    # Where the interview it earned stands: scheduled, in_progress, completed or cancelled.
+    interview_status: Optional[str] = None
+
+
+class CandidateJob(BaseModel):
+    """A job as candidates see it. The pass mark stays with the recruiter."""
+
+    id: str
+    title: str
+    description: str
+    required_skills: List[str]
+    experience_level: str
+    location: Optional[str] = None
+    employment_type: Optional[str] = None
+    application: Optional[JobApplicationResult] = None
+
+
 class CandidateProfileResponse(BaseModel):
     id: int
     user_id: str

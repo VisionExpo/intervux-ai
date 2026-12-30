@@ -26,8 +26,8 @@ what is still open.
 
 | Who | Features |
 |---|---|
-| Candidate | Sign up, upload a resume, take a mock interview over a WebSocket, and read the scores, report, and interview history. |
-| Recruiter | Manage job posts, invite candidates, and view interview reports, comparisons, and a decision summary. Access is limited to job posts the recruiter owns. |
+| Candidate | Sign up, upload a resume, apply to jobs, take a mock interview over a WebSocket, and read the scores, report, and interview history. |
+| Recruiter | Manage job posts, see scored applicants, invite candidates, and view interview reports, comparisons, and a decision summary. Access is limited to job posts the recruiter owns. |
 | Admin | View the evaluation dashboard, log and compare model experiments, and see system metrics. |
 
 The free mock interviews are practice, and only the candidate sees them. A recruiter's
@@ -37,6 +37,11 @@ link for each person. Intervux does not send email, so the recruiter copies the 
 and sends it. The [API](http://localhost:8000/docs) returns the same link as
 `/invite/<token>`; its full address is `http://localhost:5173/#/invite/<token>`. See
 [Architecture](docs/ARCHITECTURE.md#where-the-data-ends-up).
+
+Candidates can also apply on their own Jobs page. The app scores the profile against the
+job's required skills and experience level, and anyone who reaches the pass mark the
+recruiter set is invited to the direct interview straight away, inside the app. A job
+without a pass mark stays hidden from candidates.
 
 ## Quickstart with Docker
 

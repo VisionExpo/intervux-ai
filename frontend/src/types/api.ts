@@ -38,8 +38,41 @@ export interface JobPost {
   title: string;
   description: string | null;
   required_skills: string[];
+  experience_level: string;
+  /** Match score that earns an interview invite; null when candidates cannot apply. */
+  pass_mark: number | null;
   status: "draft" | "active" | "closed" | "archived";
   created_at: string;
+}
+
+/** An application as the job's recruiter sees it. */
+export interface JobApplication {
+  id: string;
+  name: string;
+  email: string;
+  score: number;
+  pass_mark: number;
+  matched_skills: string[];
+  missing_skills: string[];
+  selected: boolean;
+  created_at: string;
+}
+
+/** A job as candidates see it. */
+export interface CandidateJob {
+  id: string;
+  title: string;
+  description: string;
+  required_skills: string[];
+  experience_level: string;
+  location: string | null;
+  employment_type: string | null;
+  application: {
+    score: number;
+    selected: boolean;
+    missing_skills: string[];
+    interview_status: string | null;
+  } | null;
 }
 
 export interface RecruiterCandidate {

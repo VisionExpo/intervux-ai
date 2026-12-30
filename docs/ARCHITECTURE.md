@@ -89,6 +89,24 @@ closed job takes no new invitations; links already sent keep working.
 An account may start an invitation's interview once it has accepted the invite link,
 which sets `candidates.candidate_profile_id`.
 
+**Applications.** Candidates see a job on their own `/jobs` page when it is active and
+has a pass mark (`job_posts.pass_mark`). A job without one is filled by invitation only,
+which includes every job created before migration 008. Applying needs a resume, is
+possible once per job, and is scored at once by
+[`job_matching.py`](../backend/modules/candidate/services/job_matching.py):
+
+- 80 points for the share of the job's required skills found in the profile. The skills
+  come from the resume, and the candidate can edit them.
+- 20 points for years of experience against the job's level.
+
+The rules are fixed and use no language model. Practice results are not used. The score,
+the pass mark at that moment, and the matched and missing skills are kept in
+`job_applications`. At or above the pass mark, the same transaction creates an already
+accepted invitation (`candidates` row, linked by `job_applications.invitation_id`) and an
+in-app notification. No email is sent. Changing the pass mark later does not change
+earlier applications. Someone the recruiter has already invited to the job is told to use
+that link instead.
+
 **Recruiter views use different tables.** Recruiter reports read `interviews` and
 `interview_questions`. When a direct interview finishes, `complete_mock_interview`
 copies it there in the same transaction. If the copy fails, the interview is not

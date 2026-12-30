@@ -43,6 +43,7 @@ export const iconMap = {
 export const roleNavigation: Record<AppRole, NavItem[]> = {
   candidate: [
     { label: "Intelligence", path: "/candidate", icon: "sparkles" },
+    { label: "Jobs", path: "/jobs", icon: "clipboard-list" },
     { label: "Interviews", path: "/interviews", icon: "mic-2" },
     { label: "Profile", path: "/profile", icon: "user-round" },
     { label: "Notifications", path: "/notifications", icon: "bell" },

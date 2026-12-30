@@ -8,6 +8,7 @@ from backend.models.recruiter_dashboard import (
     CandidateCreate,
     CandidateInterviewReport,
     InterviewListItem,
+    JobApplication,
     JobPost,
     JobPostCreate,
     JobPostUpdate,
@@ -25,6 +26,7 @@ from backend.services.recruiter_dashboard_store import (
     get_job_post,
     get_skill_analytics,
     invite_candidate,
+    list_applications,
     list_candidates,
     list_interviews,
     list_job_posts,
@@ -230,6 +232,21 @@ async def get_job(
     if not job:
         raise HTTPException(status_code=404, detail="Job post not found")
     return job
+
+
+@router.get("/job-posts/{job_post_id}/applications", response_model=list[JobApplication])
+async def get_job_applications(
+    job_post_id: str,
+    user=Depends(require_recruiter),
+    db: Session = Depends(get_db),
+    page: int = 1,
+    limit: int = 20,
+):
+    """Everyone who applied, best score first, including those not selected."""
+    applications = await list_applications(db, job_post_id, user=user, page=page, limit=limit)
+    if applications is None:
+        raise HTTPException(status_code=404, detail="Job post not found")
+    return applications
 
 
 @router.put("/job-posts/{job_post_id}", response_model=JobPost)

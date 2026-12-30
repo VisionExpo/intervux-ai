@@ -53,6 +53,10 @@ class JobPost(Base):
     interview_focus_areas = Column(JSON, default=list)
     evaluation_weights = Column(JSON, default=dict)
 
+    # Match score (0-100) at which an applicant is invited to interview.
+    # NULL: people join by invitation only, and candidates do not see the job.
+    pass_mark = Column(Integer, nullable=True)
+
     status = Column(String, nullable=False, default=JobPostStatus.DRAFT.value)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
@@ -84,6 +88,31 @@ class Candidate(Base):
     )
     interview_link = Column(String, nullable=True)
     interview_link_expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
+
+
+class JobApplication(Base):
+    """A candidate's application to a job, scored once when it is sent."""
+
+    __tablename__ = "job_applications"
+    __table_args__ = (
+        UniqueConstraint(
+            "job_post_id", "candidate_profile_id", name="uq_job_applications_job_profile"
+        ),
+    )
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    job_post_id = Column(String, ForeignKey("job_posts.id", ondelete="CASCADE"), nullable=False)
+    candidate_profile_id = Column(
+        Integer, ForeignKey("candidate_profiles.id"), nullable=False, index=True
+    )
+    email = Column(String, nullable=False)
+    score = Column(Integer, nullable=False)
+    pass_mark = Column(Integer, nullable=False)  # the job's pass mark at that moment
+    matched_skills = Column(JSON, nullable=False, default=list)
+    missing_skills = Column(JSON, nullable=False, default=list)
+    # The interview invitation it earned; NULL when the score was below the pass mark.
+    invitation_id = Column(String, ForeignKey("candidates.id"), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
 
 
