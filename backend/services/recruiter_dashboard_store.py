@@ -6,6 +6,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 from sqlalchemy import func, select, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.models.recruiter_dashboard import (
@@ -78,6 +79,7 @@ async def list_candidates(
     role: str | None = None,
     search: str | None = None,
     recruiter_id: str | None = None,
+    job_post_id: str | None = None,
 ) -> list[dict]:
     safe_page = max(page, 1)
     safe_limit = max(1, min(limit, 100))
@@ -89,6 +91,9 @@ async def list_candidates(
         query = query.join(JobPostModel, Candidate.job_post_id == JobPostModel.id).filter(
             JobPostModel.recruiter_id == recruiter_id
         )
+
+    if job_post_id:
+        query = query.filter(Candidate.job_post_id == job_post_id)
 
     if role:
         query = query.filter(Candidate.role == role)
@@ -106,6 +111,7 @@ async def list_candidates(
     query = query.order_by(Candidate.created_at.desc()).offset(offset).limit(safe_limit)
     res = await db.execute(query)
     candidates = res.scalars().all()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
 
     # Oldest first, so the latest interview is the one kept per candidate.
     latest = {
@@ -126,6 +132,13 @@ async def list_candidates(
             "resume_url": candidate.resume_url or "",
             "created_at": candidate.created_at,
             "status": candidate.status,
+            "job_post_id": candidate.job_post_id,
+            # Only a link that still works: not yet accepted, and not expired.
+            "interview_link": candidate.interview_link
+            if candidate.candidate_profile_id is None
+            and candidate.interview_link_expires_at
+            and candidate.interview_link_expires_at > now
+            else None,
             "interview_id": latest[candidate.id].id if candidate.id in latest else None,
             "score": latest[candidate.id].overall_score if candidate.id in latest else None,
         }
@@ -375,7 +388,7 @@ async def create_job_post(
         location=job_data.location,
         interview_focus_areas=job_data.interview_focus_areas,
         evaluation_weights=job_data.evaluation_weights,
-        status=JobPostStatus.DRAFT.value,
+        status=job_data.status,
         ai_interview_enabled="true" if job_data.ai_interview_enabled else "false",
         interview_limit=job_data.interview_limit,
         recruiter_id=created_by,
@@ -591,8 +604,12 @@ async def invite_candidate(
     user,
 ) -> Candidate:
     """Invite a candidate, optionally to a job post the user owns."""
-    if candidate_data.job_post_id and await _get_owned_job(db, candidate_data.job_post_id, user) is None:
-        raise HTTPException(status_code=404, detail="Job post not found")
+    if candidate_data.job_post_id:
+        job = await _get_owned_job(db, candidate_data.job_post_id, user)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job post not found")
+        if job.status in (JobPostStatus.CLOSED.value, JobPostStatus.ARCHIVED.value):
+            raise HTTPException(status_code=409, detail="This job is closed. Reopen it to invite people.")
     db_candidate = Candidate(
         name=candidate_data.name,
         email=candidate_data.email,
@@ -602,7 +619,13 @@ async def invite_candidate(
         status=CandidateStatus.INVITED.value,
     )
     db.add(db_candidate)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409, detail=f"{candidate_data.email} is already invited to this job."
+        ) from exc
     await db.refresh(db_candidate)
 
     return Candidate(

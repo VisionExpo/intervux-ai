@@ -94,10 +94,11 @@ async def get_candidates(
     limit: int = 20,
     role: str | None = None,
     search: str | None = None,
+    job_post_id: str | None = None,
     db: Session = Depends(get_db),
 ):
     return await list_candidates(
-        db, page=page, limit=limit, role=role, search=search,
+        db, page=page, limit=limit, role=role, search=search, job_post_id=job_post_id,
         recruiter_id=user.user_id if user.role != "admin" else None,
     )
 

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 from enum import Enum
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, JSON
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, JSON, UniqueConstraint
 
 from backend.infrastructure.database.database import Base
 from backend.models import candidate_portal  # noqa: F401  (registers candidate_profiles for the foreign key)
@@ -64,11 +64,16 @@ class JobPost(Base):
 
 
 class Candidate(Base):
+    """One person's invitation to interview for one job post."""
+
     __tablename__ = "candidates"
+    __table_args__ = (
+        UniqueConstraint("job_post_id", "email", name="uq_candidates_job_post_id_email"),
+    )
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String, nullable=False)
-    email = Column(String, nullable=False, unique=True)
+    email = Column(String, nullable=False)
     role = Column(String, nullable=False)
     resume_url = Column(String, nullable=True)
     status = Column(String, nullable=False, default=CandidateStatus.INVITED.value)

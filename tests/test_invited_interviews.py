@@ -328,6 +328,22 @@ async def test_unusable_invite_is_refused_everywhere(
 
 
 @pytest.mark.asyncio
+async def test_link_is_listed_until_it_is_accepted(
+    client, test_candidate, invite, existing_profile, recruiter_headers, candidate_headers
+):
+    url = f"/api/candidates?job_post_id={test_candidate.job_post_id}"
+    row = (await client.get(url, headers=recruiter_headers)).json()[0]
+    assert row["interview_link"] == f"/invite/{invite}"
+
+    accepted = await client.post(
+        "/api/candidate/invite/accept", headers=candidate_headers, json={"token": invite}
+    )
+    assert accepted.status_code == 200
+    row = (await client.get(url, headers=recruiter_headers)).json()[0]
+    assert (row["interview_link"], row["status"]) == (None, "scheduled")
+
+
+@pytest.mark.asyncio
 async def test_cancelled_invite_cannot_be_accepted(client, test_candidate, invite, recruiter_headers):
     page = f"/api/candidate/invite/validate/{invite}"
     assert (await client.get(page)).status_code == 200

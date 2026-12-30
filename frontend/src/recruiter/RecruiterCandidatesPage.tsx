@@ -15,7 +15,7 @@ export default function RecruiterCandidatesPage() {
       <DataTable<RecruiterCandidate>
         title="Candidates"
         subtitle="People invited to your job posts, newest first (up to 100)"
-        emptyText="No candidates have been invited yet."
+        emptyText="No candidates have been invited yet. Open a job to invite someone."
         data={data ?? []}
         rowKey={(row) => row.id}
         columns={[

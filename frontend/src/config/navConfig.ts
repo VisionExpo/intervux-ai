@@ -50,6 +50,7 @@ export const roleNavigation: Record<AppRole, NavItem[]> = {
   recruiter: [
     { label: "Recruiter Hub", path: "/recruiter", icon: "briefcase-business" },
     { label: "Analytics", path: "/analytics", icon: "chart-column" },
+    { label: "Jobs", path: "/jobs", icon: "clipboard-list" },
     { label: "Candidates", path: "/candidates", icon: "users" },
     { label: "Interviews", path: "/interviews", icon: "calendar-check-2" },
   ],

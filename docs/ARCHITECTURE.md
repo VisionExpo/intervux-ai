@@ -82,6 +82,10 @@ both are rows in `mock_interviews`. `invitation_id` tells them apart:
 | Topics come from | The resume | The job post's required skills, or the resume if none of them is a known topic |
 | Who sees the result | The candidate | The candidate, the recruiter who owns the job post, and admins |
 
+Recruiters create jobs on `/jobs` and invite people on `/jobs/<id>`. An invitation is
+unique per job post and email address, so one person can be invited to several jobs. A
+closed job takes no new invitations; links already sent keep working.
+
 An account may start an invitation's interview once it has accepted the invite link,
 which sets `candidates.candidate_profile_id`.
 

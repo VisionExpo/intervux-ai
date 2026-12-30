@@ -33,12 +33,23 @@ export interface CandidateDashboardData {
   checklist?: { task: string; done: boolean }[];
 }
 
+export interface JobPost {
+  id: string;
+  title: string;
+  description: string | null;
+  required_skills: string[];
+  status: "draft" | "active" | "closed" | "archived";
+  created_at: string;
+}
+
 export interface RecruiterCandidate {
   id: string;
   name: string;
   email: string;
   role: string;
   status: string;
+  /** Path of the invite link, while it can still be accepted. */
+  interview_link: string | null;
   /** Latest finished interview; null until there is one. */
   interview_id: string | null;
   score: number | null;

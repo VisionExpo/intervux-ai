@@ -1,7 +1,14 @@
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# Lower case, so inviting the same address twice is recognised.
+Email = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+]
 
 
 class JobPost(BaseModel):
@@ -25,7 +32,8 @@ class JobPost(BaseModel):
 
 
 class JobPostCreate(BaseModel):
-    title: str
+    title: RequiredText
+    status: Literal["draft", "active"] = "draft"
     description: str = ""
     experience_level: str = "mid"
     required_skills: List[str] = []
@@ -72,8 +80,8 @@ class Candidate(BaseModel):
 
 
 class CandidateCreate(BaseModel):
-    name: str
-    email: str
+    name: RequiredText
+    email: Email
     role: str
     job_post_id: Optional[str] = None
     resume_url: Optional[str] = None
