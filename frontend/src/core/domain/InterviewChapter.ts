@@ -1,4 +1,4 @@
-import { WorkspaceType } from "./Workspace";
+import type { WorkspaceType } from "./Workspace";
 
 export type ChapterStatus = "upcoming" | "current" | "completed" | "skipped";
 

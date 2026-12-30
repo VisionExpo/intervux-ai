@@ -1,5 +1,6 @@
-import { DemoScenario } from "./types";
-import { EventBus } from "../core/runtime/events/EventBus";
+import type { DemoScenario } from "./types";
+import { EventBus } from "../core/events/EventBus";
+import { RuntimeEvent } from "../core/events/RuntimeEvent";
 
 export class DemoController {
   private eventBus: EventBus;
@@ -36,7 +37,7 @@ export class DemoController {
         if (!this.isRunning) return;
         
         console.log(`[DemoController] Emitting scheduled event: ${event.event_type}`, event.payload);
-        this.eventBus.emit(event.event_type, event.payload);
+        void this.eventBus.publish(new RuntimeEvent(event.event_type, "DemoController", event.payload));
       }, event.trigger_delay_ms);
 
       this.timeouts.push(timeoutId);

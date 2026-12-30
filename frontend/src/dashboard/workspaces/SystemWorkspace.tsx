@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { PreparationWorkspace } from "./PreparationWorkspace";
 import { CompletionWorkspace } from "./CompletionWorkspace";
-import { PreparationSequence, PreparationTask } from "../../core/domain/PreparationTask";
+import type { PreparationSequence } from "../../core/domain/PreparationTask";
 
 export const SystemWorkspace: React.FC = () => {
     // For now, simple local state to mock out the runtime observing
     // In production, this would subscribe to a Repository or Context
-    const [subState, setSubState] = useState<"preparation" | "completion" | "waiting">("preparation");
+    const [subState] = useState<"preparation" | "completion" | "waiting">("preparation");
     
-    const [prepSequence, setPrepSequence] = useState<PreparationSequence>({
+    const [prepSequence] = useState<PreparationSequence>({
         overallStatus: 'active',
         tasks: [
             { id: "1", title: "Resume Parsed", state: "completed" },

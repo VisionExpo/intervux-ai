@@ -1,5 +1,5 @@
-import { InterviewChapter } from "./InterviewChapter";
-import { StoryStep } from "./StoryStep";
+import type { InterviewChapter } from "./InterviewChapter";
+import type { StoryStep } from "./StoryStep";
 
 export interface Scenario {
     id: string;

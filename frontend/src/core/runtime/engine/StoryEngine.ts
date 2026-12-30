@@ -1,5 +1,7 @@
-import { Scenario } from "../../domain/Scenario";
-import { StoryStep, StoryCommand } from "../../domain/StoryStep";
+import type { Scenario } from "../../domain/Scenario";
+import { RuntimeEvent } from "../../events/RuntimeEvent";
+import { DomainEvent } from "../../events/DomainEvent";
+import type { StoryStep, StoryCommand } from "../../domain/StoryStep";
 import { RuntimeContext } from "../kernel/RuntimeContext";
 import { ScenarioRepository } from "../../repositories/ScenarioRepository";
 
@@ -100,17 +102,17 @@ export class StoryEngine {
             command: step.command
         });
 
-        this.context.eventBus.emit(step.command.type, step.command.payload);
+        void this.context.eventBus.publish(new RuntimeEvent(step.command.type, "StoryEngine", step.command.payload));
 
         this.stepIndex++;
         this.executeNextStep();
     }
 
-    private handleRuntimeEvent(eventName: string, payload: any) {
+    private handleRuntimeEvent(event: DomainEvent) {
         if (!this.isRunning || !this.pendingStep) return;
 
-        if (this.pendingStep.waitFor === eventName) {
-            this.context.logger.info(`[StoryEngine] Wait condition met: ${eventName} for step ${this.pendingStep.id}`);
+        if (this.pendingStep.waitFor === event.type) {
+            this.context.logger.info(`[StoryEngine] Wait condition met: ${event.type} for step ${this.pendingStep.id}`);
             const stepToExecute = this.pendingStep;
             this.pendingStep = null;
             this.dispatchCommand(stepToExecute);

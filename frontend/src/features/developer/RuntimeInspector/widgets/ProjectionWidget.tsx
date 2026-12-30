@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { EventCollector } from '../../../../core/utils/EventCollector';
-import { LogEntry } from '../../../../core/utils/StructuredLogger';
 import { candidateRepository } from '../../../../core/repositories/CandidateProjectionRepository';
-import { CandidateInsightModel, RawProjectionEnvelope } from '../../../../core/transport/EnvelopeDeserializer';
+import type { CandidateInsightModel, RawProjectionEnvelope } from '../../../../core/transport/EnvelopeDeserializer';
 
 export const ProjectionWidget: React.FC = () => {
     const [lastRawEnvelope, setLastRawEnvelope] = useState<RawProjectionEnvelope | null>(null);
