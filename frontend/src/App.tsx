@@ -28,6 +28,7 @@ const RbacAccessControlPage = lazy(() => import("./admin/RbacAccessControlPage")
 const AnalyticsIntelligencePage = lazy(() => import("./analytics/AnalyticsIntelligencePage"));
 
 const CandidateProfile = lazy(() => import("./pages/CandidateProfile"));
+const CandidateJobs = lazy(() => import("./pages/CandidateJobs"));
 const Interviews = lazy(() => import("./pages/Interviews"));
 const CandidateNotifications = lazy(() => import("./pages/CandidateNotifications"));
 const InterviewPage = lazy(() => import("./pages/InterviewPage"));
@@ -52,6 +53,11 @@ function ProtectedRoute({ children, allowedRoles }: { children: ReactNode; allow
 function InterviewsRoute() {
   const { user } = useAuth();
   return user?.role === "candidate" ? <Interviews /> : <RecruiterInterviewsPage />;
+}
+
+function JobsRoute() {
+  const { user } = useAuth();
+  return user?.role === "candidate" ? <CandidateJobs /> : <RecruiterJobsPage />;
 }
 
 function SignupRoute() {
@@ -104,7 +110,7 @@ function AppContent() {
           
           {/* Recruiter Routes */}
           <Route path="/recruiter" element={<RecruiterOperationsPage />} />
-          <Route path="/jobs" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterJobsPage /></ProtectedRoute>} />
+          <Route path="/jobs" element={<JobsRoute />} />
           <Route path="/jobs/:jobId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterJobPage /></ProtectedRoute>} />
           <Route path="/candidates" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterCandidatesPage /></ProtectedRoute>} />
           <Route path="/recruiter/interviews/:interviewId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterInterviewReportPage /></ProtectedRoute>} />

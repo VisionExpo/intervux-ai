@@ -37,9 +37,11 @@ from backend.core.security.upload_validation import (
 )
 from backend.core.logging.logger import get_logger
 from backend.modules.candidate.schemas import (
+    CandidateJob,
     CandidateSignup,
     InviteAccept,
     InviteDetails,
+    JobApplicationResult,
     OpenInvitation,
     CandidateProfileResponse,
     CandidateProfileUpdate,
@@ -49,6 +51,7 @@ from backend.modules.candidate.schemas import (
     NotificationResponse,
     DashboardResponse,
 )
+from backend.modules.candidate.services.applications import apply_to_job, list_jobs
 from backend.modules.candidate.services.invitations import (
     accept_invitation,
     get_open_invitation,
@@ -220,6 +223,63 @@ async def start_invited_interview(
             message="Interview started. Connect to WebSocket for the interview.",
             mock_interview_id=interview.id,
         )
+
+
+# =========================================================
+# Job Routes
+# =========================================================
+
+
+def _application_result(application, interview_status: str | None) -> JobApplicationResult:
+    return JobApplicationResult(
+        score=application.score,
+        selected=application.invitation_id is not None,
+        missing_skills=application.missing_skills,
+        interview_status=interview_status,
+    )
+
+
+@router.get("/jobs", response_model=List[CandidateJob])
+async def get_jobs(
+    page: int = 1, limit: int = 20, current_user: TokenData = Depends(get_current_user)
+):
+    """Jobs the candidate can apply to, and those they have applied to."""
+    if current_user.role != Role.CANDIDATE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only candidates can access this endpoint")
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(CandidateProfile).filter(CandidateProfile.user_id == current_user.user_id))
+        profile = res.scalar_one_or_none()
+        if not profile:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+        return [
+            CandidateJob(
+                id=job.id,
+                title=job.title,
+                description=job.description or "",
+                required_skills=job.required_skills or [],
+                experience_level=job.experience_level,
+                location=job.location,
+                employment_type=job.employment_type,
+                application=_application_result(application, interview_status) if application else None,
+            )
+            for job, application, interview_status in await list_jobs(db, profile.id, page, limit)
+        ]
+
+
+@router.post("/jobs/{job_id}/apply", response_model=JobApplicationResult)
+async def apply_for_job(job_id: str, current_user: TokenData = Depends(get_current_user)):
+    """Apply once. A match score at the job's pass mark earns the interview invite."""
+    if current_user.role != Role.CANDIDATE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only candidates can apply to jobs")
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(CandidateProfile).filter(CandidateProfile.user_id == current_user.user_id))
+        profile = res.scalar_one_or_none()
+        if not profile:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+        application = await apply_to_job(db, job_id, profile, current_user.email)
+        return _application_result(application, "scheduled" if application.invitation_id else None)
 
 
 # =========================================================

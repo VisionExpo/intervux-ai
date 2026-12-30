@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 # Lower case, so inviting the same address twice is recognised.
@@ -9,6 +9,9 @@ Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
 ]
+
+# Null: people join by invitation only, and candidates do not see the job.
+PassMark = Annotated[Optional[int], Field(ge=0, le=100)]
 
 
 class JobPost(BaseModel):
@@ -29,6 +32,7 @@ class JobPost(BaseModel):
     updated_at: datetime
     ai_interview_enabled: bool = False
     interview_limit: Optional[int] = None
+    pass_mark: PassMark = None
 
 
 class JobPostCreate(BaseModel):
@@ -45,6 +49,7 @@ class JobPostCreate(BaseModel):
     evaluation_weights: dict = {}
     ai_interview_enabled: bool = False
     interview_limit: Optional[int] = None
+    pass_mark: PassMark = None
 
 
 class JobPostUpdate(BaseModel):
@@ -61,6 +66,19 @@ class JobPostUpdate(BaseModel):
     evaluation_weights: Optional[dict] = None
     ai_interview_enabled: Optional[bool] = None
     interview_limit: Optional[int] = None
+    pass_mark: PassMark = None
+
+
+class JobApplication(BaseModel):
+    id: str
+    name: str
+    email: str
+    score: int
+    pass_mark: int
+    matched_skills: List[str]
+    missing_skills: List[str]
+    selected: bool
+    created_at: datetime
 
 
 class Candidate(BaseModel):

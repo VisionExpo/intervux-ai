@@ -11,13 +11,15 @@ import { usePageMeta } from "../hooks/usePageMeta";
 import type { JobPost } from "../types/api";
 import { formatUtcDate } from "../utils/formatUtcDate";
 import { RecruiterPage } from "./RecruiterPage";
+import { selectionBody, type Selection } from "./selection";
+import { SelectionFields } from "./SelectionFields";
 
 export default function RecruiterJobsPage() {
   usePageMeta("Jobs | Intervux AI", "Create a job, then invite people to interview for it.");
   const navigate = useNavigate();
   const { data, loading, error } = useApi<JobPost[]>(`${API.jobPosts}?limit=100`);
   const [title, setTitle] = useState("");
-  const [skills, setSkills] = useState("");
+  const [selection, setSelection] = useState<Selection>({ skills: "", level: "mid", passMark: "70" });
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -37,7 +39,7 @@ export default function RecruiterJobsPage() {
         body: JSON.stringify({
           title: title.trim(),
           description: description.trim(),
-          required_skills: skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+          ...selectionBody(selection),
           status: "active",
         }),
       });
@@ -50,15 +52,10 @@ export default function RecruiterJobsPage() {
 
   return (
     <RecruiterPage title="Jobs" loading={loading} error={error}>
-      <SurfaceCard title="Create a job" subtitle="You can invite people as soon as the job exists.">
+      <SurfaceCard title="Create a job" subtitle="You can invite people as soon as the job exists. With a pass mark, candidates can also apply.">
         <form onSubmit={createJob} className="flex flex-col gap-4">
           <Input label="Job title" value={title} onChange={(event) => setTitle(event.target.value)} required />
-          <div>
-            <Input label="Required skills" value={skills} onChange={(event) => setSkills(event.target.value)} placeholder="Python, PostgreSQL, Docker" />
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Separate skills with commas. The interview asks about these. If it has no questions for any of them, it uses the candidate's resume.
-            </p>
-          </div>
+          <SelectionFields value={selection} onChange={setSelection} />
           <label className="flex flex-col gap-2 text-sm font-medium text-[var(--text-secondary)]">
             Description
             <textarea
@@ -82,6 +79,7 @@ export default function RecruiterJobsPage() {
         columns={[
           { key: "title", label: "Job", sortable: true, render: (row) => <Link to={`/jobs/${row.id}`} className="text-[var(--accent-ocean)] font-bold hover:underline">{row.title}</Link> },
           { key: "required_skills", label: "Skills", render: (row) => row.required_skills.join(", ") || "-" },
+          { key: "pass_mark", label: "Applications", render: (row) => row.pass_mark === null ? "Invitation only" : `Pass mark ${row.pass_mark}` },
           { key: "status", label: "Status", sortable: true },
           { key: "created_at", label: "Created", sortable: true, render: (row) => formatUtcDate(row.created_at) },
         ]}

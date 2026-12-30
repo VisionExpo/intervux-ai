@@ -15,6 +15,7 @@ from backend.models.recruiter_dashboard import (
     CandidateInterviewReport,
     InterviewListItem,
     InterviewSummary,
+    JobApplication,
     JobPost,
     JobPostCreate,
     JobPostUpdate,
@@ -28,12 +29,15 @@ from backend.models.recruiter_dashboard_models import (
     Interview,
     InterviewQuestion,
     InterviewReplaySegment,
+    JobApplication as JobApplicationModel,
     JobPost as JobPostModel,
     JobPostStatus,
     CandidateStatus,
     ExperienceLevel,
 )
 from backend.core.security.rbac import can_access_interview
+from backend.models.candidate_portal import CandidateProfile
+from backend.modules.candidate.services.job_matching import usable_skills
 
 
 async def list_interviews(
@@ -371,12 +375,45 @@ async def compare_candidates(db: AsyncSession, recruiter_id: str | None = None) 
 # =========================================================
 
 
+def _job_response(job: JobPostModel) -> JobPost:
+    return JobPost(
+        id=job.id,
+        recruiter_id=job.recruiter_id,
+        title=job.title,
+        description=job.description,
+        required_skills=job.required_skills or [],
+        experience_level=job.experience_level,
+        salary_range_min=job.salary_range_min,
+        salary_range_max=job.salary_range_max,
+        employment_type=job.employment_type or "full-time",
+        location=job.location,
+        interview_focus_areas=job.interview_focus_areas or [],
+        evaluation_weights=job.evaluation_weights or {},
+        status=job.status,
+        created_at=job.created_at,
+        updated_at=job.updated_at,
+        ai_interview_enabled=job.ai_interview_enabled == "true" if isinstance(job.ai_interview_enabled, str) else bool(job.ai_interview_enabled),
+        interview_limit=job.interview_limit,
+        pass_mark=job.pass_mark,
+    )
+
+
+def _check_can_score(required_skills: list | None, pass_mark: int | None) -> None:
+    if pass_mark is not None and not usable_skills(required_skills):
+        raise HTTPException(
+            status_code=422,
+            detail="Add at least one required skill, or clear the pass mark. "
+            "Applicants are scored against the skills.",
+        )
+
+
 async def create_job_post(
     db: AsyncSession,
     job_data: JobPostCreate,
     created_by: str | None = None,
 ) -> JobPost:
     """Create a new job post with skills included in JSON."""
+    _check_can_score(job_data.required_skills, job_data.pass_mark)
     db_job = JobPostModel(
         title=job_data.title,
         description=job_data.description,
@@ -391,31 +428,14 @@ async def create_job_post(
         status=job_data.status,
         ai_interview_enabled="true" if job_data.ai_interview_enabled else "false",
         interview_limit=job_data.interview_limit,
+        pass_mark=job_data.pass_mark,
         recruiter_id=created_by,
     )
     db.add(db_job)
     await db.commit()
     await db.refresh(db_job)
 
-    return JobPost(
-        id=db_job.id,
-        recruiter_id=db_job.recruiter_id,
-        title=db_job.title,
-        description=db_job.description,
-        required_skills=db_job.required_skills or [],
-        experience_level=db_job.experience_level,
-        salary_range_min=db_job.salary_range_min,
-        salary_range_max=db_job.salary_range_max,
-        employment_type=db_job.employment_type or "full-time",
-        location=db_job.location,
-        interview_focus_areas=db_job.interview_focus_areas or [],
-        evaluation_weights=db_job.evaluation_weights or {},
-        status=db_job.status,
-        created_at=db_job.created_at,
-        updated_at=db_job.updated_at,
-        ai_interview_enabled=db_job.ai_interview_enabled == "true" if isinstance(db_job.ai_interview_enabled, str) else db_job.ai_interview_enabled,
-        interview_limit=db_job.interview_limit,
-    )
+    return _job_response(db_job)
 
 
 async def list_job_posts(
@@ -443,31 +463,7 @@ async def list_job_posts(
     res = await db.execute(query)
     job_posts = res.scalars().all()
 
-    result = []
-    for job in job_posts:
-        result.append(
-            JobPost(
-                id=job.id,
-                recruiter_id=job.recruiter_id,
-                title=job.title,
-                description=job.description,
-                required_skills=job.required_skills or [],
-                experience_level=job.experience_level,
-                salary_range_min=job.salary_range_min,
-                salary_range_max=job.salary_range_max,
-                employment_type=job.employment_type or "full-time",
-                location=job.location,
-                interview_focus_areas=job.interview_focus_areas or [],
-                evaluation_weights=job.evaluation_weights or {},
-                status=job.status,
-                created_at=job.created_at,
-                updated_at=job.updated_at,
-                ai_interview_enabled=job.ai_interview_enabled == "true" if isinstance(job.ai_interview_enabled, str) else bool(job.ai_interview_enabled),
-                interview_limit=job.interview_limit,
-            )
-        )
-
-    return result
+    return [_job_response(job) for job in job_posts]
 
 
 async def get_job_post(db: AsyncSession, job_post_id: str, *, user) -> JobPost | None:
@@ -477,25 +473,7 @@ async def get_job_post(db: AsyncSession, job_post_id: str, *, user) -> JobPost |
     if not job:
         return None
 
-    return JobPost(
-        id=job.id,
-        recruiter_id=job.recruiter_id,
-        title=job.title,
-        description=job.description,
-        required_skills=job.required_skills or [],
-        experience_level=job.experience_level,
-        salary_range_min=job.salary_range_min,
-        salary_range_max=job.salary_range_max,
-        employment_type=job.employment_type or "full-time",
-        location=job.location,
-        interview_focus_areas=job.interview_focus_areas or [],
-        evaluation_weights=job.evaluation_weights or {},
-        status=job.status,
-        created_at=job.created_at,
-        updated_at=job.updated_at,
-        ai_interview_enabled=job.ai_interview_enabled == "true" if isinstance(job.ai_interview_enabled, str) else bool(job.ai_interview_enabled),
-        interview_limit=job.interview_limit,
-    )
+    return _job_response(job)
 
 
 async def update_job_post(
@@ -537,29 +515,47 @@ async def update_job_post(
         job.ai_interview_enabled = "true" if job_data.ai_interview_enabled else "false"
     if job_data.interview_limit is not None:
         job.interview_limit = job_data.interview_limit
+    if "pass_mark" in job_data.model_fields_set:  # null is a choice here: stop applications
+        job.pass_mark = job_data.pass_mark
+    _check_can_score(job.required_skills, job.pass_mark)
 
     await db.commit()
     await db.refresh(job)
 
-    return JobPost(
-        id=job.id,
-        recruiter_id=job.recruiter_id,
-        title=job.title,
-        description=job.description,
-        required_skills=job.required_skills or [],
-        experience_level=job.experience_level,
-        salary_range_min=job.salary_range_min,
-        salary_range_max=job.salary_range_max,
-        employment_type=job.employment_type or "full-time",
-        location=job.location,
-        interview_focus_areas=job.interview_focus_areas or [],
-        evaluation_weights=job.evaluation_weights or {},
-        status=job.status,
-        created_at=job.created_at,
-        updated_at=job.updated_at,
-        ai_interview_enabled=job.ai_interview_enabled == "true" if isinstance(job.ai_interview_enabled, str) else bool(job.ai_interview_enabled),
-        interview_limit=job.interview_limit,
+    return _job_response(job)
+
+
+async def list_applications(
+    db: AsyncSession, job_post_id: str, *, user, page: int = 1, limit: int = 20
+) -> list[JobApplication] | None:
+    """Applications to a job, best score first (None if the job is not the user's)."""
+    if await _get_owned_job(db, job_post_id, user) is None:
+        return None
+    safe_limit = max(1, min(limit, 100))
+    rows = await db.execute(
+        select(JobApplicationModel, CandidateProfile.name)
+        .join(CandidateProfile, CandidateProfile.id == JobApplicationModel.candidate_profile_id)
+        .where(JobApplicationModel.job_post_id == job_post_id)
+        .order_by(
+            JobApplicationModel.score.desc(), JobApplicationModel.created_at, JobApplicationModel.id
+        )
+        .offset((max(page, 1) - 1) * safe_limit)
+        .limit(safe_limit)
     )
+    return [
+        JobApplication(
+            id=application.id,
+            name=name,
+            email=application.email,
+            score=application.score,
+            pass_mark=application.pass_mark,
+            matched_skills=application.matched_skills,
+            missing_skills=application.missing_skills,
+            selected=application.invitation_id is not None,
+            created_at=application.created_at,
+        )
+        for application, name in rows.all()
+    ]
 
 
 async def delete_job_post(db: AsyncSession, job_post_id: str, *, user) -> bool:

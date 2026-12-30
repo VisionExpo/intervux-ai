@@ -12,17 +12,18 @@ logger = get_logger(__name__)
 # REQUIRED_TABLES and SCHEMA_SIGNATURE are used for high-fidelity state inference.
 # MAINTAINERS: If you add a migration that changes columns, you MUST update SCHEMA_SIGNATURE
 # to prevent false drift detection in health checks and CI.
-REQUIRED_TABLES = ["users", "candidates", "job_posts", "candidate_profiles", "mock_interviews"]
+REQUIRED_TABLES = ["users", "candidates", "job_posts", "candidate_profiles", "mock_interviews", "job_applications"]
 SCHEMA_SIGNATURE = {
     "users": ["id", "email", "password_hash", "name", "role", "is_active", "created_at"],
     "candidates": ["id", "name", "email", "role", "status", "job_post_id", "candidate_profile_id"],
-    "job_posts": ["id", "title", "experience_level", "status", "ai_interview_enabled"],
+    "job_posts": ["id", "title", "experience_level", "status", "ai_interview_enabled", "pass_mark"],
     "candidate_profiles": ["id", "user_id", "name", "skills", "experience_years"],
     "mock_interviews": [
         "id", "candidate_id", "session_id", "status", "connection_state",
         "connection_generation", "claim_id", "claim_lease_until",
         "invitation_id",
-    ]
+    ],
+    "job_applications": ["id", "job_post_id", "candidate_profile_id", "score", "pass_mark", "invitation_id"],
 }
 
 # Exit Codes for Automation
