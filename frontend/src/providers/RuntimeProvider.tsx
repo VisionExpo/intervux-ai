@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { RuntimeKernel } from "../core/runtime/kernel/RuntimeKernel";
 import { StateModule } from "../core/runtime/modules/StateModule";
 import { SessionModule } from "../core/runtime/modules/SessionModule";
@@ -7,27 +7,26 @@ import { WorkspaceModule } from "../core/runtime/modules/WorkspaceModule";
 
 export const RuntimeContext = createContext<RuntimeKernel | null>(null);
 
+function createKernel() {
+  const kernel = new RuntimeKernel({});
+  kernel.context.registry.register(new StateModule());
+  kernel.context.registry.register(new SessionModule());
+  kernel.context.registry.register(new EventRecorder());
+  kernel.context.registry.register(new WorkspaceModule());
+  return kernel;
+}
+
 export function RuntimeProvider({ children }: { children: ReactNode }) {
-  const kernelRef = useRef<RuntimeKernel | null>(null);
+  // Created during the first render because children read it in that same render.
+  const [kernel] = useState(createKernel);
 
   useEffect(() => {
-    if (!kernelRef.current) {
-        const kernel = new RuntimeKernel({});
-        kernel.context.registry.register(new StateModule());
-        kernel.context.registry.register(new SessionModule());
-        kernel.context.registry.register(new EventRecorder());
-        kernel.context.registry.register(new WorkspaceModule());
-        kernelRef.current = kernel;
-        
-        // Expose to Developer Inspector
-        if (typeof window !== 'undefined') {
-            (window as any).__runtimeKernel = kernel;
-        }
-    }
-  }, []);
+    // Expose to Developer Inspector
+    (window as any).__runtimeKernel = kernel;
+  }, [kernel]);
 
   return (
-    <RuntimeContext.Provider value={kernelRef.current}>
+    <RuntimeContext.Provider value={kernel}>
       {children}
     </RuntimeContext.Provider>
   );
