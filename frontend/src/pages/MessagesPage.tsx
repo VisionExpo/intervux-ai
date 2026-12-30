@@ -27,13 +27,15 @@ function useRefresh(reload: () => void) {
 
 function ConversationView({ id }: { id: string }) {
   const { data, error, reload } = useApi<Conversation>(API.messages.conversation(id));
-  const end = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const atEnd = useRef(true);
   const newest = data?.messages.at(-1)?.id;
   useRefresh(reload);
 
   useEffect(() => {
     if (newest === undefined) return;
-    end.current?.scrollIntoView?.({ block: "nearest" });
+    // Someone reading older messages is not pulled away by a new one.
+    if (atEnd.current && list.current) list.current.scrollTop = list.current.scrollHeight;
     window.dispatchEvent(new Event(MESSAGES_READ_EVENT));
   }, [newest]);
 
@@ -43,6 +45,7 @@ function ConversationView({ id }: { id: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body }),
     });
+    atEnd.current = true;
     reload();
   };
 
@@ -56,7 +59,13 @@ function ConversationView({ id }: { id: string }) {
           title={data.with_name}
           action={data.profile_id !== null && <Link to={`/talent/${data.profile_id}`} className={link}>View profile</Link>}
         >
-          <ol aria-label="Messages" aria-live="polite" className="list-none p-0 m-0 mb-6 flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
+          <ol
+            ref={list}
+            onScroll={({ currentTarget: box }) => { atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
+            aria-label="Messages"
+            aria-live="polite"
+            className="list-none p-0 m-0 mb-6 flex flex-col gap-3 max-h-[50vh] overflow-y-auto"
+          >
             {data.messages.map((message) => (
               <li
                 key={message.id}
@@ -66,7 +75,6 @@ function ConversationView({ id }: { id: string }) {
                 <p className="mt-1 mb-0 text-xs text-[var(--text-secondary)]">{message.mine ? "You" : data.with_name}, {formatUtcDate(message.created_at)}</p>
               </li>
             ))}
-            <li ref={end} aria-hidden="true" />
           </ol>
           <MessageForm key={id} label="Reply" onSend={send} />
         </SurfaceCard>

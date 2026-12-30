@@ -121,7 +121,9 @@ async def list_candidates(
     latest = {
         row.candidate_id: row
         for row in await db.execute(
-            select(Interview.candidate_id, Interview.id, Interview.overall_score)
+            select(
+                Interview.candidate_id, Interview.id, Interview.overall_score, Interview.completed_at
+            )
             .where(Interview.candidate_id.in_([candidate.id for candidate in candidates]))
             .order_by(Interview.completed_at.asc().nulls_first())
         )
@@ -145,7 +147,9 @@ async def list_candidates(
             else None,
             "interview_id": latest[candidate.id].id if candidate.id in latest else None,
             "score": latest[candidate.id].overall_score if candidate.id in latest else None,
-            "profile_id": candidate.candidate_profile_id if candidate.id in latest else None,
+            "profile_id": candidate.candidate_profile_id
+            if candidate.id in latest and latest[candidate.id].completed_at
+            else None,
         }
         for candidate in candidates
     ]

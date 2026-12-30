@@ -30,10 +30,11 @@ export function MessageForm({ label, onSend }: { label: string; onSend: (body: s
         rows={3}
         maxLength={4000}
         value={body}
+        readOnly={sending}
         onChange={(event) => setBody(event.target.value)}
         className="w-full rounded-[var(--radius-md)] bg-[var(--bg-ocean-elevated)] border border-[var(--border-glass)] p-3 text-[var(--text-primary)]"
       />
-      {error && <p role="alert" className="text-[var(--error)]">{error}</p>}
+      {error && <p role="alert" className="text-[var(--accent-danger)]">{error}</p>}
       <div><Button type="submit" disabled={sending || !body.trim()}>{sending ? "Sending..." : "Send"}</Button></div>
     </form>
   );

@@ -56,6 +56,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
               <NavLink
                 key={item.path}
                 to={item.path}
+                aria-label={item.path === "/messages" && unread > 0 ? `${item.label}, ${unread} unread` : undefined}
                 className={({ isActive }) =>
                   `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
                 }
@@ -64,7 +65,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                   <Icon size={16} />
                   {item.label}
                 </span>
-                {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-label={`${unread} unread`}>{unread}</span>}
+                {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-hidden="true">{unread}</span>}
               </NavLink>
             );
           })}
@@ -112,6 +113,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                     <NavLink
                       key={`mobile-${item.path}`}
                       to={item.path}
+                      aria-label={item.path === "/messages" && unread > 0 ? `${item.label}, ${unread} unread` : undefined}
                       onClick={() => setMenuOpen(false)}
                       className={({ isActive }) =>
                         `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
@@ -121,7 +123,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                         <Icon size={16} />
                         {item.label}
                       </span>
-                      {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-label={`${unread} unread`}>{unread}</span>}
+                      {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-hidden="true">{unread}</span>}
                     </NavLink>
                   );
                 })}

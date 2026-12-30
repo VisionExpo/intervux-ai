@@ -81,7 +81,7 @@ export default function TalentProfilePage() {
                 {person.linkedin_url && <a href={person.linkedin_url} target="_blank" rel="noopener noreferrer" className={link}>LinkedIn</a>}
               </p>
             )}
-            {resumeError && <p role="alert" className="mt-3 text-[var(--error)]">{resumeError}</p>}
+            {resumeError && <p role="alert" className="mt-3 text-[var(--accent-danger)]">{resumeError}</p>}
           </SurfaceCard>
 
           <SurfaceCard title="Interviews for your jobs">
@@ -126,7 +126,7 @@ export default function TalentProfilePage() {
                 <Button type="submit" disabled={busy || !jobId}>{busy ? "Inviting..." : "Invite to apply"}</Button>
               </form>
             )}
-            {inviteError && <p role="alert" className="mt-3 text-[var(--error)]">{inviteError}</p>}
+            {inviteError && <p role="alert" className="mt-3 text-[var(--accent-danger)]">{inviteError}</p>}
           </SurfaceCard>
 
           <SurfaceCard title="Message">
