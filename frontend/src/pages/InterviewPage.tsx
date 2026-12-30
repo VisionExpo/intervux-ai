@@ -104,6 +104,7 @@ export default function InterviewPage() {
   }, [stage]);
 
   const [overlayVisible, setOverlayVisible] = useState(false);
+  const [dashboardLayout, setDashboardLayout] = useState<'conversation' | 'coding'>('conversation');
 
   useEffect(() => {
     if (stage === "INTERVIEW_COMPLETE" && !overlayVisible) {
@@ -136,8 +137,6 @@ export default function InterviewPage() {
     }
     return "Please upload your resume to start the interview. The AI will use it to personalize questions.";
   };
-  
-  const [dashboardLayout, setDashboardLayout] = useState<'conversation' | 'coding'>('conversation');
 
   const TopRegion = (
     <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
