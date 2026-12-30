@@ -78,6 +78,8 @@ async def check_db_state():
             is_populated = any(t in existing_tables for t in REQUIRED_TABLES)
             
             if not all_tables_exist:
+                missing_tables = [t for t in REQUIRED_TABLES if t not in existing_tables]
+                logger.warning(f"Missing tables: {missing_tables}")
                 return has_alembic, is_populated, False
             
             # 2. Check for required columns (signature check)
@@ -119,11 +121,16 @@ async def run_migrations():
         # We don't exit here, we allow 'upgrade head' to try and fix it
 
     if not has_alembic and is_populated:
+        if auto_stamp and not schema_validated:
+            # Stamping records every migration as done, so the missing parts would never be added.
+            logger.error(
+                "CRITICAL: This database has no alembic_version and does not match the current "
+                "schema, so it was not stamped. The warnings above list what is missing. Back it "
+                "up, run 'alembic stamp <revision>' with the last revision it matches, and start again."
+            )
+            sys.exit(EXIT_UNSAFE)
         if auto_stamp:
             logger.warning("Detected pre-existing schema without alembic_version. Stamping to head.")
-            logger.warning("⚠️  Stamping unverified schema — potential mismatch with migrations")
-            if not schema_validated:
-                logger.warning("⚠️  UNSAFE: Stamping a drifted schema. Proceed with caution.")
             try:
                 process = await asyncio.create_subprocess_exec(
                     sys.executable, "-m", "alembic", "stamp", "head",
