@@ -10,7 +10,7 @@ Database models for the candidate portal including:
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, Boolean
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, Boolean, false
 from backend.infrastructure.database.database import Base
 
 
@@ -31,6 +31,8 @@ class CandidateProfile(Base):
     github_url = Column(String, nullable=True)
     linkedin_url = Column(String, nullable=True)
     mock_interviews_remaining = Column(Integer, nullable=False, default=3)
+    # The candidate's own choice: may recruiters who never met them find this profile?
+    visible_to_recruiters = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 

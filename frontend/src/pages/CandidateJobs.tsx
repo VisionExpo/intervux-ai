@@ -95,6 +95,9 @@ export default function CandidateJobs() {
                 </Button>
               )}
             >
+              {job.invited && !job.application && (
+                <p className="mb-3 font-bold text-[var(--accent-ocean)]">A recruiter invited you to apply. Your match score still decides who gets an interview.</p>
+              )}
               {job.description && <p className="whitespace-pre-line text-[var(--text-primary)]">{job.description}</p>}
               <p className="my-3 text-sm text-[var(--text-secondary)]">Required skills: {job.required_skills.join(", ")}</p>
               {job.application

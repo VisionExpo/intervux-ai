@@ -145,6 +145,7 @@ async def list_candidates(
             else None,
             "interview_id": latest[candidate.id].id if candidate.id in latest else None,
             "score": latest[candidate.id].overall_score if candidate.id in latest else None,
+            "profile_id": candidate.candidate_profile_id if candidate.id in latest else None,
         }
         for candidate in candidates
     ]
@@ -253,6 +254,7 @@ async def get_interview_report(
             "resume_url": candidate.resume_url or "",
             "created_at": candidate.created_at,
             "status": candidate.status,
+            "profile_id": candidate.candidate_profile_id if interview.completed_at else None,
         },
         interview=InterviewSummary(
             id=interview.id,

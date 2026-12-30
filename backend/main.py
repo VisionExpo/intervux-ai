@@ -27,6 +27,8 @@ from backend.api.routes.auth_routes import router as auth_router
 from backend.modules.candidate.routes.candidate_routes import router as candidate_router
 from backend.modules.candidate.routes.resume_routes import router as resume_router
 from backend.modules.recruiter.routes.recruiter_routes import router as recruiter_router
+from backend.modules.recruiter.routes.talent_routes import router as talent_router
+from backend.modules.messaging.routes import router as messaging_router
 from backend.modules.admin.routes.admin_routes import router as admin_router
 from backend.modules.admin.routes.admin_compat_routes import router as admin_compat_router
 from backend.modules.analytics.routes.metrics_routes import router as metrics_router
@@ -167,6 +169,8 @@ def create_app() -> FastAPI:
     app.include_router(candidate_router, prefix="/api/candidate", tags=["candidate"])
     app.include_router(resume_router, prefix="/api/resume", tags=["resume"])
     app.include_router(recruiter_router, prefix="/api")
+    app.include_router(talent_router, prefix="/api/talent", tags=["talent"])
+    app.include_router(messaging_router, prefix="/api/messages", tags=["messages"])
     app.include_router(admin_router, prefix="/api")
     app.include_router(admin_compat_router, prefix="/api")
     app.include_router(metrics_router, prefix="/api")

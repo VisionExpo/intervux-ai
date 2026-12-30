@@ -107,6 +107,27 @@ in-app notification. No email is sent. Changing the pass mark later does not cha
 earlier applications. Someone the recruiter has already invited to the job is told to use
 that link instead.
 
+**Finding candidates.** A recruiter can open a candidate's profile and resume in two cases:
+
+- The candidate turned on "Show my profile to recruiters"
+  (`candidate_profiles.visible_to_recruiters`, off by default). They then also appear on
+  `/talent`.
+- The candidate finished an interview for one of the recruiter's jobs. This also shows the
+  recruiter that interview and the email address used for it.
+
+Practice results and the scores based on the profile are never included. The rules are in
+[`talent_service.py`](../backend/services/talent_service.py).
+
+From a profile, a recruiter can invite the person to apply to a job that takes
+applications. This is a `job_invites` row, not an interview invitation (`candidates`): the
+person still applies and is scored like everyone else.
+
+**Messages.** A recruiter can write to a candidate who finished an interview for one of
+their jobs, and the candidate can reply. There is one conversation per recruiter and
+candidate (`conversations`, `messages`). Nothing is emailed: the candidate gets an in-app
+notification, both see an unread count in the menu, and an open page checks for new
+messages every 20 seconds.
+
 **Recruiter views use different tables.** Recruiter reports read `interviews` and
 `interview_questions`. When a direct interview finishes, `complete_mock_interview`
 copies it there in the same transaction. If the copy fails, the interview is not

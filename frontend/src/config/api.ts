@@ -16,6 +16,18 @@ export const API = {
     interviews: "/api/interviews",
     interview: (id: string) => `/api/interview/${encodeURIComponent(id)}`,
   },
+  talent: {
+    search: "/api/talent",
+    profile: (id: string | number) => `/api/talent/${id}`,
+    resume: (id: string | number) => `/api/talent/${id}/resume`,
+    inviteToApply: (id: string | number) => `/api/talent/${id}/invite-to-apply`,
+  },
+  messages: {
+    list: "/api/messages",
+    unread: "/api/messages/unread",
+    conversation: (id: string | number) => `/api/messages/${id}`,
+    toCandidate: (profileId: string | number) => `/api/messages/to-candidate/${profileId}`,
+  },
   admin: {
     dashboard: "/api/admin/evaluation-dashboard",
     auditLogs: "/api/admin/audit-logs",

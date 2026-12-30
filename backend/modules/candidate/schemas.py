@@ -54,6 +54,7 @@ class CandidateJob(BaseModel):
     experience_level: str
     location: Optional[str] = None
     employment_type: Optional[str] = None
+    invited: bool = False  # a recruiter asked this candidate to apply
     application: Optional[JobApplicationResult] = None
 
 
@@ -71,6 +72,7 @@ class CandidateProfileResponse(BaseModel):
     github_url: Optional[str] = None
     linkedin_url: Optional[str] = None
     mock_interviews_remaining: int
+    visible_to_recruiters: bool
     created_at: datetime
 
 
@@ -81,6 +83,7 @@ class CandidateProfileUpdate(BaseModel):
     education: Optional[str] = None
     github_url: Optional[str] = None
     linkedin_url: Optional[str] = None
+    visible_to_recruiters: Optional[bool] = None
 
 
 class ResumeUploadResponse(BaseModel):
