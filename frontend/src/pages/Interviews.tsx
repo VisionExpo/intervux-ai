@@ -223,7 +223,8 @@ export default function Interviews() {
                 <h3 className={styles.practiceTitle}>{invitation.job_title}</h3>
                 <p className={styles.practiceDesc}>
                   This is your interview for the job, not practice. You can finish it once, it uses
-                  no practice credit, and the recruiter will see the result.
+                  no practice credit. Afterwards the recruiter can see the result, your profile, and
+                  your resume, and can message you here.
                 </p>
               </div>
               <div className={styles.practiceAction}>

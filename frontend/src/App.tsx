@@ -21,6 +21,9 @@ const RecruiterJobPage = lazy(() => import("./recruiter/RecruiterJobPage"));
 const RecruiterCandidatesPage = lazy(() => import("./recruiter/RecruiterCandidatesPage"));
 const RecruiterInterviewsPage = lazy(() => import("./recruiter/RecruiterInterviewsPage"));
 const RecruiterInterviewReportPage = lazy(() => import("./recruiter/RecruiterInterviewReportPage"));
+const TalentPage = lazy(() => import("./recruiter/TalentPage"));
+const TalentProfilePage = lazy(() => import("./recruiter/TalentProfilePage"));
+const MessagesPage = lazy(() => import("./pages/MessagesPage"));
 const AdminCommandCenterPage = lazy(() => import("./admin/AdminCommandCenterPage"));
 const AdminAuditLogsPage = lazy(() => import("./admin/AdminAuditLogsPage"));
 const AdminExperimentsPage = lazy(() => import("./admin/AdminExperimentsPage"));
@@ -114,6 +117,9 @@ function AppContent() {
           <Route path="/jobs/:jobId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterJobPage /></ProtectedRoute>} />
           <Route path="/candidates" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterCandidatesPage /></ProtectedRoute>} />
           <Route path="/recruiter/interviews/:interviewId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterInterviewReportPage /></ProtectedRoute>} />
+          <Route path="/talent" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><TalentPage /></ProtectedRoute>} />
+          <Route path="/talent/:profileId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><TalentProfilePage /></ProtectedRoute>} />
+          <Route path="/messages/:conversationId?" element={<MessagesPage />} />
           <Route path="/analytics" element={<AnalyticsIntelligencePage />} />
           
           {/* Admin Routes */}

@@ -16,6 +16,7 @@ try:
     import backend.infrastructure.database.database as db_models
     import backend.models.recruiter_dashboard_models as recruiter_models
     import backend.models.candidate_portal as candidate_models
+    import backend.models.messaging as messaging_models
     print("Successfully imported all model modules.")
 except ImportError as e:
     print(f"Error importing models: {e}")

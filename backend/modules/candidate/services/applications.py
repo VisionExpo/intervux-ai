@@ -12,6 +12,7 @@ from backend.models.recruiter_dashboard_models import (
     Candidate,
     CandidateStatus,
     JobApplication,
+    JobInvite,
     JobPost,
     JobPostStatus,
 )
@@ -30,14 +31,16 @@ _TAKES_APPLICATIONS = and_(
 
 async def list_jobs(
     db: AsyncSession, profile_id: int, page: int, limit: int
-) -> list[tuple[JobPost, JobApplication | None, str | None]]:
+) -> list[tuple[JobPost, JobApplication | None, str | None, bool]]:
     """Jobs open to applications plus those already applied to, newest first.
 
-    Each comes with the candidate's application and the status of its interview invite.
+    Jobs a recruiter asked this candidate to apply to come before the rest until they do.
+    Each comes with the candidate's application, the status of its interview invite, and
+    whether a recruiter asked them to apply.
     """
     limit = max(1, min(limit, 100))
     rows = await db.execute(
-        select(JobPost, JobApplication, Candidate.status)
+        select(JobPost, JobApplication, Candidate.status, JobInvite.id.is_not(None))
         .outerjoin(
             JobApplication,
             and_(
@@ -46,8 +49,19 @@ async def list_jobs(
             ),
         )
         .outerjoin(Candidate, Candidate.id == JobApplication.invitation_id)
+        .outerjoin(
+            JobInvite,
+            and_(
+                JobInvite.job_post_id == JobPost.id,
+                JobInvite.candidate_profile_id == profile_id,
+            ),
+        )
         .where(or_(_TAKES_APPLICATIONS, JobApplication.id.is_not(None)))
-        .order_by(JobPost.created_at.desc(), JobPost.id)
+        .order_by(
+            and_(JobInvite.id.is_not(None), JobApplication.id.is_(None)).desc(),
+            JobPost.created_at.desc(),
+            JobPost.id,
+        )
         .offset((max(page, 1) - 1) * limit)
         .limit(limit)
     )

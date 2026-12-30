@@ -11,11 +11,13 @@ import {
   Briefcase, 
   GraduationCap,
   ExternalLink,
+  Eye,
   ShieldCheck
 } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import styles from "./CandidateProfile.module.css";
 import { API } from "../config/api";
+import { openFile } from "../utils/openFile";
 import type { CandidateProfileResponse, ResumeUploadResponse } from "../types/api";
 
 export default function CandidateProfile() {
@@ -24,6 +26,7 @@ export default function CandidateProfile() {
   const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSavingVisibility, setIsSavingVisibility] = useState(false);
   const [uploadMessage, setUploadMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
@@ -84,6 +87,22 @@ export default function CandidateProfile() {
       setIsEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update profile");
+    }
+  };
+
+  const setVisible = async (visible: boolean) => {
+    setError("");
+    setIsSavingVisibility(true);
+    try {
+      setProfile(await authFetch<CandidateProfileResponse>(API.profile.candidate, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visible_to_recruiters: visible }),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your choice");
+    } finally {
+      setIsSavingVisibility(false);
     }
   };
 
@@ -212,6 +231,26 @@ export default function CandidateProfile() {
               </div>
             </GlassCard>
 
+            <GlassCard className={`${styles.bentoCard} ${styles.summaryCard}`}>
+              <h3 className={styles.cardTitle}><Eye size={16} /> Let recruiters find you</h3>
+              <label className="flex items-start gap-3 cursor-pointer text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={profile?.visible_to_recruiters ?? false}
+                  disabled={!profile || isSavingVisibility}
+                  onChange={(e) => setVisible(e.target.checked)}
+                  aria-describedby="visibility-help"
+                />
+                Show my profile to recruiters
+              </label>
+              <p id="visibility-help" className="mt-3 text-sm text-[var(--text-secondary)]">
+                Recruiters can then see your name, skills, experience, education, links, and resume, and invite you to
+                apply for jobs. Your practice interviews and scores stay private. While this is off, only recruiters you
+                have interviewed with can see your profile.
+              </p>
+            </GlassCard>
+
             {/* 3. Summary Card */}
             <GlassCard className={`${styles.bentoCard} ${styles.summaryCard}`}>
               <h3 className={styles.cardTitle}><ShieldCheck size={16} /> Professional Summary</h3>
@@ -278,22 +317,8 @@ export default function CandidateProfile() {
                           variant="secondary" 
                           size="sm"
                           onClick={() => {
-                            const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
-                            const resumePath = profile.resume_url!.replace(
-                              /^\/uploads\/resumes\//,
-                              "/api/resume/files/",
-                            );
-                            const preview = window.open("about:blank", "_blank");
-                            if (!preview) return;
-                            const token = localStorage.getItem("auth_token");
-                            void fetch(`${API_BASE}${resumePath}`, {
-                              headers: token ? { Authorization: `Bearer ${token}` } : {},
-                            }).then(async (response) => {
-                              if (!response.ok) throw new Error("Unable to load resume");
-                              const resumeUrl = URL.createObjectURL(await response.blob());
-                              preview.location.href = resumeUrl;
-                              window.setTimeout(() => URL.revokeObjectURL(resumeUrl), 60_000);
-                            }).catch(() => preview.close());
+                            const path = profile.resume_url!.replace(/^\/uploads\/resumes\//, "/api/resume/files/");
+                            openFile(path).catch((err: Error) => setUploadMessage({ type: "error", text: err.message }));
                           }}
                         >
                           View

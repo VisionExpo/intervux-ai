@@ -19,7 +19,12 @@ export default function RecruiterCandidatesPage() {
         data={data ?? []}
         rowKey={(row) => row.id}
         columns={[
-          { key: "name", label: "Candidate", sortable: true },
+          {
+            key: "name",
+            label: "Candidate",
+            sortable: true,
+            render: (row) => (row.profile_id ? <Link to={`/talent/${row.profile_id}`} className="text-[var(--accent-ocean)] font-bold hover:underline">{row.name}</Link> : row.name),
+          },
           { key: "email", label: "Email", sortable: true },
           { key: "role", label: "Role", sortable: true },
           { key: "status", label: "Status", sortable: true },

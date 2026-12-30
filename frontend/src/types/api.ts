@@ -21,6 +21,7 @@ export interface CandidateProfileResponse {
   github_url: string | null;
   linkedin_url: string | null;
   mock_interviews_remaining: number;
+  visible_to_recruiters: boolean;
   created_at: string;
 }
 
@@ -67,6 +68,8 @@ export interface CandidateJob {
   experience_level: string;
   location: string | null;
   employment_type: string | null;
+  /** A recruiter asked this candidate to apply. */
+  invited: boolean;
   application: {
     score: number;
     selected: boolean;
@@ -86,6 +89,45 @@ export interface RecruiterCandidate {
   /** Latest finished interview; null until there is one. */
   interview_id: string | null;
   score: number | null;
+  /** Their profile, once they have finished an interview for you. */
+  profile_id: number | null;
+}
+
+/** A candidate who chose to be visible to recruiters. */
+export interface TalentSummary {
+  id: number;
+  name: string;
+  skills: string[];
+  experience_years: number | null;
+  education: string | null;
+}
+
+export interface TalentProfile extends TalentSummary {
+  github_url: string | null;
+  linkedin_url: string | null;
+  has_resume: boolean;
+  /** Only after they have interviewed for one of your jobs, like messaging. */
+  email: string | null;
+  can_message: boolean;
+  interviews: { id: string; role: string; overall_score: number; completed_at: string }[];
+  /** Jobs you asked them to apply to. */
+  invites: { job_post_id: string; job_title: string; applied: boolean }[];
+}
+
+export interface ConversationSummary {
+  id: number;
+  with_name: string;
+  last_message: string;
+  last_message_at: string;
+  unread: number;
+}
+
+export interface Conversation {
+  id: number;
+  with_name: string;
+  /** The candidate's profile; null when you are the candidate. */
+  profile_id: number | null;
+  messages: { id: number; mine: boolean; body: string; created_at: string }[];
 }
 
 /** Scores are 0-100. */
@@ -106,7 +148,7 @@ export interface RecruiterInterviewListItem extends RecruiterInterview {
 }
 
 export interface RecruiterInterviewReport {
-  candidate: { id: string; name: string; email: string; role: string };
+  candidate: { id: string; name: string; email: string; role: string; profile_id: number | null };
   interview: RecruiterInterview;
   /** Question scores are 0-10. */
   questions: { id: string; question: string; answer: string; score: number; feedback: string }[];

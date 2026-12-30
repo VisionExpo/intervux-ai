@@ -10,6 +10,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { useUnreadMessages } from "../hooks/useUnreadMessages";
 import styles from "./EnterpriseAppLayout.module.css";
 import { roleNavigation, iconMap, type AppRole } from "../config/navConfig";
 
@@ -26,6 +27,8 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
 
   const role = ((user?.role as AppRole) || "candidate") as AppRole;
   const navItems = useMemo(() => roleNavigation[role] || roleNavigation.candidate, [role]);
+
+  const unread = useUnreadMessages(location.pathname);
 
   const handleLogout = () => {
     logout();
@@ -53,6 +56,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
               <NavLink
                 key={item.path}
                 to={item.path}
+                aria-label={item.path === "/messages" && unread > 0 ? `${item.label}, ${unread} unread` : undefined}
                 className={({ isActive }) =>
                   `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
                 }
@@ -61,7 +65,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                   <Icon size={16} />
                   {item.label}
                 </span>
-                {item.badge ? <span className={styles.navBadge}>{item.badge}</span> : null}
+                {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-hidden="true">{unread}</span>}
               </NavLink>
             );
           })}
@@ -109,6 +113,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                     <NavLink
                       key={`mobile-${item.path}`}
                       to={item.path}
+                      aria-label={item.path === "/messages" && unread > 0 ? `${item.label}, ${unread} unread` : undefined}
                       onClick={() => setMenuOpen(false)}
                       className={({ isActive }) =>
                         `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
@@ -118,6 +123,7 @@ export function EnterpriseAppLayout({ children }: EnterpriseAppLayoutProps) {
                         <Icon size={16} />
                         {item.label}
                       </span>
+                      {item.path === "/messages" && unread > 0 && <span className={styles.navBadge} aria-hidden="true">{unread}</span>}
                     </NavLink>
                   );
                 })}

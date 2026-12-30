@@ -95,6 +95,8 @@ class Candidate(BaseModel):
     # Latest finished interview, if there is one.
     interview_id: Optional[str] = None
     score: Optional[float] = None
+    # Their profile, which the recruiter may open once they have interviewed.
+    profile_id: Optional[int] = None
 
 
 class CandidateCreate(BaseModel):

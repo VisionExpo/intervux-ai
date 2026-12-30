@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { StatCard } from "../components/ui/StatCard";
 import { SurfaceCard } from "../components/ui/SurfaceCard";
 import { API } from "../config/api";
@@ -19,6 +19,9 @@ export default function RecruiterInterviewReportPage() {
         <>
           <p className="m-0 text-sm text-[var(--text-secondary)]">
             {data.candidate.email} · Finished {formatUtcDate(data.interview.completed_at)}
+            {data.candidate.profile_id && (
+              <> · <Link to={`/talent/${data.candidate.profile_id}`} className="text-[var(--accent-ocean)] font-bold hover:underline">View profile and message</Link></>
+            )}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             <StatCard label="Overall" value={data.interview.overall_score.toFixed(0)} change="Out of 100" trend="none" />

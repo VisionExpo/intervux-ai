@@ -261,9 +261,10 @@ async def get_jobs(
                 experience_level=job.experience_level,
                 location=job.location,
                 employment_type=job.employment_type,
+                invited=invited,
                 application=_application_result(application, interview_status) if application else None,
             )
-            for job, application, interview_status in await list_jobs(db, profile.id, page, limit)
+            for job, application, interview_status, invited in await list_jobs(db, profile.id, page, limit)
         ]
 
 
@@ -314,6 +315,7 @@ async def get_candidate_profile(current_user: TokenData = Depends(get_current_us
             github_url=profile.github_url,
             linkedin_url=profile.linkedin_url,
             mock_interviews_remaining=profile.mock_interviews_remaining,
+            visible_to_recruiters=profile.visible_to_recruiters,
             created_at=profile.created_at,
         )
 
@@ -344,6 +346,8 @@ async def update_candidate_profile(
             profile.github_url = profile_update.github_url
         if profile_update.linkedin_url is not None:
             profile.linkedin_url = profile_update.linkedin_url
+        if profile_update.visible_to_recruiters is not None:
+            profile.visible_to_recruiters = profile_update.visible_to_recruiters
 
         profile.profile_score = calculate_profile_score(profile)
         profile.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -367,6 +371,7 @@ async def update_candidate_profile(
             github_url=profile.github_url,
             linkedin_url=profile.linkedin_url,
             mock_interviews_remaining=profile.mock_interviews_remaining,
+            visible_to_recruiters=profile.visible_to_recruiters,
             created_at=profile.created_at,
         )
 

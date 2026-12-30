@@ -18,11 +18,14 @@ from __future__ import annotations
 import os
 import uuid
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterable, Optional
 
 from fastapi import HTTPException, Request, UploadFile, status
 
 MAX_RESUME_BYTES = 10 * 1024 * 1024
+# Where the candidate resume upload stores files: one folder per account.
+RESUME_ROOT = Path(__file__).resolve().parents[2] / "modules" / "uploads" / "resumes"
 _READ_CHUNK = 64 * 1024
 # multipart framing overhead allowed on top of the file itself
 _MULTIPART_SLACK = 64 * 1024
@@ -158,3 +161,12 @@ def validate_upload_bytes(
 def max_base64_length(max_bytes: int = MAX_RESUME_BYTES) -> int:
     """Longest base64 string that can decode to at most ``max_bytes``."""
     return 4 * ((max_bytes + 2) // 3)
+
+
+def stored_resume_path(root: Path, user_id: str, filename: str) -> Optional[Path]:
+    """The stored file, or None if it is missing or the name points outside the folder."""
+    if Path(filename).name != filename or filename in {"", ".", ".."}:
+        return None
+    root = root.resolve()
+    path = (root / user_id / filename).resolve()
+    return path if root in path.parents and path.is_file() else None

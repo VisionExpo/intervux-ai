@@ -7,7 +7,9 @@ import {
   FlaskConical, 
   LayoutDashboard, 
   LineChart, 
+  MessageSquare, 
   Mic2, 
+  Search, 
   ShieldCheck, 
   Sparkles, 
   UserRound, 
@@ -20,7 +22,6 @@ export interface NavItem {
   label: string;
   path: string;
   icon: keyof typeof iconMap;
-  badge?: string;
 }
 
 export const iconMap = {
@@ -29,6 +30,8 @@ export const iconMap = {
   "file-chart-column": ChartColumn,
   "user-round": UserRound,
   bell: Bell,
+  "message-square": MessageSquare,
+  search: Search,
   "briefcase-business": BriefcaseBusiness,
   "chart-column": ChartColumn,
   users: Users,
@@ -46,6 +49,7 @@ export const roleNavigation: Record<AppRole, NavItem[]> = {
     { label: "Jobs", path: "/jobs", icon: "clipboard-list" },
     { label: "Interviews", path: "/interviews", icon: "mic-2" },
     { label: "Profile", path: "/profile", icon: "user-round" },
+    { label: "Messages", path: "/messages", icon: "message-square" },
     { label: "Notifications", path: "/notifications", icon: "bell" },
   ],
   recruiter: [
@@ -54,6 +58,8 @@ export const roleNavigation: Record<AppRole, NavItem[]> = {
     { label: "Jobs", path: "/jobs", icon: "clipboard-list" },
     { label: "Candidates", path: "/candidates", icon: "users" },
     { label: "Interviews", path: "/interviews", icon: "calendar-check-2" },
+    { label: "Find candidates", path: "/talent", icon: "search" },
+    { label: "Messages", path: "/messages", icon: "message-square" },
   ],
   admin: [
     { label: "Command Center", path: "/admin", icon: "layout-dashboard" },

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { authFetch } from "../hooks/authFetch";
 import { GlassCard } from "../components/ui/GlassCard/GlassCard";
-import { Calendar, FileText, BarChart3, Bell, Check, BellRing } from "lucide-react";
+import { Calendar, FileText, BarChart3, Bell, Briefcase, Check, BellRing, MessageSquare } from "lucide-react";
 import styles from "./CandidateNotifications.module.css";
 
 interface Notification {
@@ -11,6 +12,13 @@ interface Notification {
   is_read: boolean;
   created_at: string;
 }
+
+/** Where to act on a notification. */
+const NEXT_STEP: Record<string, { to: string; label: string }> = {
+  interview_invite: { to: "/interviews", label: "Open interviews" },
+  job_invite: { to: "/jobs", label: "See the job" },
+  message: { to: "/messages", label: "Read message" },
+};
 
 export default function CandidateNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -54,6 +62,10 @@ export default function CandidateNotifications() {
         return <FileText className={styles.iconGreen} size={20} />;
       case "report_ready":
         return <BarChart3 className={styles.iconPurple} size={20} />;
+      case "job_invite":
+        return <Briefcase className={styles.iconBlue} size={20} />;
+      case "message":
+        return <MessageSquare className={styles.iconIndigo} size={20} />;
       default:
         return <Bell className={styles.iconIndigo} size={20} />;
     }
@@ -102,7 +114,7 @@ export default function CandidateNotifications() {
             </div>
             <p className={styles.emptyTitle}>No notifications yet</p>
             <p className={styles.emptyDescription}>
-              You'll receive notifications about interview invites, resume structure feedback, and AI reports here.
+              You'll receive notifications about interview invites, messages, resume structure feedback, and AI reports here.
             </p>
           </div>
         ) : (
@@ -137,6 +149,11 @@ export default function CandidateNotifications() {
                       )}
                     </div>
                   </div>
+                  {NEXT_STEP[notification.type] && (
+                    <Link to={NEXT_STEP[notification.type].to} className="text-sm text-[var(--accent-ocean)] font-bold hover:underline">
+                      {NEXT_STEP[notification.type].label}
+                    </Link>
+                  )}
                   {notification.is_read && (
                     <div className={styles.readIndicator}>
                       <Check size={12} /> Read

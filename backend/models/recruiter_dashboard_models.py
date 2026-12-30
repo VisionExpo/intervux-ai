@@ -116,6 +116,26 @@ class JobApplication(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
 
 
+class JobInvite(Base):
+    """A recruiter asking someone to apply to a job.
+
+    It is not an interview invitation (that is `Candidate`): the person still applies and
+    is scored like everyone else.
+    """
+
+    __tablename__ = "job_invites"
+    __table_args__ = (
+        UniqueConstraint("job_post_id", "candidate_profile_id", name="uq_job_invites_job_profile"),
+    )
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    job_post_id = Column(String, ForeignKey("job_posts.id", ondelete="CASCADE"), nullable=False)
+    candidate_profile_id = Column(
+        Integer, ForeignKey("candidate_profiles.id"), nullable=False, index=True
+    )
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
+
+
 class Interview(Base):
     __tablename__ = "interviews"
 
