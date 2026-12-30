@@ -188,6 +188,28 @@ async def test_invited_person_is_sent_to_their_invite(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "fields, advice",
+    [
+        ({"status": "cancelled"}, "withdrew"),
+        ({"candidate_profile_id": "own"}, "Interviews page"),
+        ({"candidate_profile_id": "own", "status": "cancelled"}, "withdrew"),
+    ],
+)
+async def test_refusal_fits_the_state_of_the_invitation(
+    client, db_session, profile, candidate_headers, recruiter_headers, fields, advice
+):
+    job = await open_job(client, recruiter_headers)
+    await invite(client, recruiter_headers, job, email="candidate@intervux.ai")
+    invitation = (await db_session.execute(select(Candidate))).scalar_one()
+    for name, value in fields.items():
+        setattr(invitation, name, profile.id if value == "own" else value)
+    await db_session.commit()
+    refused = await apply(client, candidate_headers, job)
+    assert refused.status_code == 409 and advice in refused.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_other_people_cannot_see_applicants(
     client, profile, candidate_headers, recruiter_headers, admin_headers
 ):

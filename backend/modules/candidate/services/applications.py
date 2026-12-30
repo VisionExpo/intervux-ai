@@ -77,15 +77,24 @@ async def apply_to_job(
         raise _conflict("You have already applied to this job.")
 
     email = email.strip().lower()
-    invited = await db.execute(
-        select(Candidate.id).where(
+    rows = await db.execute(
+        select(Candidate).where(
             Candidate.job_post_id == job_id,
             or_(Candidate.email == email, Candidate.candidate_profile_id == profile.id),
         )
     )
+    invitations = rows.scalars().all()
     # Not linked to this account here: sign-up does not prove who owns an email address,
     # and the invite link does.
-    if invited.first():
+    if any(
+        invitation.candidate_profile_id == profile.id
+        and invitation.status != CandidateStatus.CANCELLED.value
+        for invitation in invitations
+    ):
+        raise _conflict("You already have an invitation for this job. See the Interviews page.")
+    if any(invitation.status == CandidateStatus.CANCELLED.value for invitation in invitations):
+        raise _conflict("The recruiter withdrew your invitation, so you cannot apply to this job.")
+    if invitations:
         raise _conflict(
             "The recruiter has already invited you to this job. Use the invite link they sent you."
         )

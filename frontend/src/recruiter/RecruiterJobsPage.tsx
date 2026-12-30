@@ -52,7 +52,7 @@ export default function RecruiterJobsPage() {
 
   return (
     <RecruiterPage title="Jobs" loading={loading} error={error}>
-      <SurfaceCard title="Create a job" subtitle="Candidates can apply, and you can invite people, as soon as the job exists.">
+      <SurfaceCard title="Create a job" subtitle="You can invite people as soon as the job exists. With a pass mark, candidates can also apply.">
         <form onSubmit={createJob} className="flex flex-col gap-4">
           <Input label="Job title" value={title} onChange={(event) => setTitle(event.target.value)} required />
           <SelectionFields value={selection} onChange={setSelection} />
