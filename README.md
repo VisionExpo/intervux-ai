@@ -32,10 +32,10 @@ what is still open.
 
 The free mock interviews are practice, and only the candidate sees them. A recruiter's
 invite link leads to a direct interview for that job, whose result goes to the
-recruiter. Job posts, invitations, and invite links can
-only be created through the [API](http://localhost:8000/docs) for now. The API
-returns a link such as `/invite/<token>`; send it to the candidate as
-`http://localhost:5173/#/invite/<token>`. See
+recruiter. Recruiters create a job on the Jobs page, open it, and create an invite
+link for each person. Intervux does not send email, so the recruiter copies the link
+and sends it. The [API](http://localhost:8000/docs) returns the same link as
+`/invite/<token>`; its full address is `http://localhost:5173/#/invite/<token>`. See
 [Architecture](docs/ARCHITECTURE.md#where-the-data-ends-up).
 
 ## Quickstart with Docker

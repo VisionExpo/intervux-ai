@@ -1,10 +1,13 @@
 export const API = {
   candidates: "/api/candidate",
   jobPosts: "/api/job-posts",
+  jobPost: (id: string) => `/api/job-posts/${encodeURIComponent(id)}`,
   interviews: "/api/candidate/mock-interview",
   recruiter: {
     dashboard: "/api/dashboard",
     candidates: "/api/candidates",
+    invite: "/api/candidates/invite",
+    inviteLink: (id: string) => `/api/candidates/${encodeURIComponent(id)}/generate-link`,
     interviews: "/api/interviews",
     interview: (id: string) => `/api/interview/${encodeURIComponent(id)}`,
   },
