@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, useReducer, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useReducer, useMemo } from "react";
 import type { VisemeCue } from "../avatar/LipSyncController";
 import { interviewReducer, initialState } from "./useInterviewStateMachine";
 import type { InterviewState } from "./useInterviewStateMachine";
@@ -139,9 +139,13 @@ export function useInterview() {
     setTranscriptMessages([]);
   }, []);
 
-  useEffect(() => {
+  // Child components run their effects before this hook's, and the interview page
+  // calls startAudioStream from one, so the ref must be current before any effect.
+  useLayoutEffect(() => {
     stageRef.current = stage;
+  }, [stage]);
 
+  useEffect(() => {
     // Stuck stage watchdog
     const stuckStages: InterviewState[] = ["PROCESSING_RESUME", "PROCESSING_ANSWER"];
     if (stuckStages.includes(stage)) {
@@ -575,15 +579,16 @@ export function useInterview() {
       ? "audio/webm;codecs=opus"
       : "audio/webm";
 
-    const recorder = new MediaRecorder(stream, { mimeType });
+    // The shared stream also carries the camera, which an audio recorder rejects.
+    const recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType });
     mediaRecorderRef.current = recorder;
 
-    recorder.ondataavailable = async (event) => {
+    recorder.ondataavailable = (event) => {
       if (stageRef.current !== "LISTENING") return;
       if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
       if (event.data.size <= 0) return;
-      const buffer = await event.data.arrayBuffer();
-      socketRef.current.send(buffer);
+      // Sent as is: converting first would let stream_end overtake the last chunk.
+      socketRef.current.send(event.data);
     };
 
     recorder.onstop = () => {
