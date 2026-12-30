@@ -11,7 +11,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from backend.infrastructure.database.database import Base
 from backend.models.candidate_portal import CandidateProfile, MockInterview
-from backend.modules.interview.persistence import claim_mock_interview_connection
+from backend.modules.interview.persistence import (
+    acquire_mock_interview_claim,
+    claim_mock_interview_connection,
+    owns_mock_interview_claim,
+)
 from backend.modules.interview.sessions.registry import RedisSessionRegistry
 from backend.services.redis_manager import RedisManager
 
@@ -77,6 +81,55 @@ async def _create_row(sessions):
     return user_id, session_id, profile_id
 
 
+async def _owns(stores, session_id, user_id, claim):
+    """Whether PostgreSQL and Redis each still accept this claim."""
+    sessions, registry, _redis_manager = stores
+    async with sessions() as db:
+        in_sql = await owns_mock_interview_claim(
+            session_id, user_id, claim["socket_id"], claim["generation"], claim["claim_id"], db=db
+        )
+    in_redis = await registry.owns_session(
+        session_id,
+        claim["socket_id"],
+        user_id,
+        generation=claim["generation"],
+        claim_id=claim["claim_id"],
+    )
+    return in_sql, in_redis
+
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_real_postgres_pending_claim_refuses_a_second_one(stores):
+    """Nothing activates a claim here, so exactly one attempt can win."""
+    sessions, _registry, _redis_manager = stores
+    user_id, session_id, _profile_id = await _create_row(sessions)
+
+    async def attempt(socket_id):
+        async with sessions() as db:
+            return await acquire_mock_interview_claim(session_id, user_id, socket_id, db=db)
+
+    claims = await asyncio.gather(attempt("socket-a"), attempt("socket-b"))
+    assert sum(claim is not None for claim in claims) == 1
+
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_real_postgres_redis_reconnect_replaces_the_active_owner(stores):
+    sessions, registry, _redis_manager = stores
+    user_id, session_id, _profile_id = await _create_row(sessions)
+    claims = []
+    for socket_id in ("socket-old", "socket-new"):
+        async with sessions() as db:
+            claims.append(
+                await claim_mock_interview_connection(
+                    session_id, user_id, socket_id, registry=registry, db=db
+                )
+            )
+    old, new = claims
+    assert (old["generation"], new["generation"]) == (1, 2)
+    assert await _owns(stores, session_id, user_id, old) == (False, False)
+    assert await _owns(stores, session_id, user_id, new) == (True, True)
+
+
 @pytest.mark.asyncio(loop_scope="module")
 async def test_real_postgres_redis_claim_race_has_one_owner(stores):
     sessions, registry, redis_manager = stores
@@ -89,17 +142,15 @@ async def test_real_postgres_redis_claim_race_has_one_owner(stores):
             )
 
     claims = await asyncio.gather(attempt("socket-a"), attempt("socket-b"))
-    winners = [claim for claim in claims if claim]
-    assert len(winners) == 1
-    winner = winners[0]
-    owner = "socket-a" if winner["socket_id"] == "socket-a" else "socket-b"
-    assert await registry.owns_session(
-        session_id,
-        owner,
-        user_id,
-        generation=winner["generation"],
-        claim_id=winner["claim_id"],
-    )
+    # Usually the second attempt meets the first one's pending claim and is refused. If it
+    # arrives just after the first became active, it is a reconnect and takes over. Either
+    # way only the newest claim may own the interview, in both stores.
+    winners = sorted((claim for claim in claims if claim), key=lambda claim: claim["generation"])
+    assert [claim["generation"] for claim in winners] in ([1], [1, 2])
+    winner = winners[-1]
+    owner = winner["socket_id"]
+    for claim in winners:
+        assert await _owns(stores, session_id, user_id, claim) == (claim is winner, claim is winner)
 
     from backend.modules.interview.models import InterviewState
 
