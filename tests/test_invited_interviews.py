@@ -235,6 +235,10 @@ async def test_failed_recruiter_copy_does_not_lose_the_candidates_result(
     monkeypatch.setattr(persistence, "_share_with_recruiters", broken)
     await finish_interview(db_session, existing_profile.id)
 
-    row = (await db_session.execute(select(MockInterview))).scalar_one()
+    row = (
+        await db_session.execute(
+            select(MockInterview).where(MockInterview.candidate_id == existing_profile.id)
+        )
+    ).scalar_one()
     assert row.status == "completed"
     assert await interview_count(db_session) == 0
