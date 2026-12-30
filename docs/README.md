@@ -1,32 +1,27 @@
-# Intervux AI: Professional AI Interview Platform
+# Documentation
 
-Intervux AI is a production-grade, AI-driven SaaS platform designed to automate and scale the first-round technical interview process. It provides candidates with an immersive, real-time interview experience featuring a responsive 3D avatar, while providing recruiters with deep, structured evaluation insights.
+Start with the [project README](../README.md) to install and run Intervux AI.
 
-## 🎯 The Problem
-Traditional technical interviewing is slow, expensive, and prone to human bias. Companies often struggle to filter high volumes of candidates consistently. Intervux AI solves this by providing a "24/7 technical screener" that conducts high-fidelity interviews, evaluates reasoning, and generates structured reports.
+## Current
 
-## 🚀 Key Features
-- **Real-time Voice Interaction**: Low-latency WebSocket-based audio stream with 3D avatar lip-sync.
-- **Dynamic Questioning**: Adaptive LLM-driven interviews based on candidate resumes and real-time responses.
-- **Multi-Pass Evaluation**: Deep reasoning analysis that goes beyond simple keyword matching to evaluate technical depth and consistency.
-- **Enterprise Dashboard**: Comprehensive recruiter views for managing candidates, reviewing transcripts, and analyzing competency scores.
-- **Hardened Infrastructure**: Built with an App Factory pattern, structured observability, and non-blocking startup orchestration.
+- [Architecture](ARCHITECTURE.md): how the running system works, taken from the code.
+- [Developer workflow](dev-flow.md): everyday commands, ports, and settings.
+- [Remediation plan](INTERVUX_AI_REMEDIATION_PLAN.md): completed and open work.
 
-## 🛠 Tech Stack
-- **Backend**: FastAPI, Celery, Redis, PostgreSQL, Pydantic v2.
-- **Frontend**: React, Vite, Framer Motion (for animations), CSS Modules (Glassmorphism).
-- **AI/ML**: Google Gemini (LLM), ElevenLabs (TTS), Azure Speech (STT), Custom Viseme Engine.
-- **Infrastructure**: Docker Compose, GitHub Actions (CI/CD).
+## Component notes
 
-## 🏗 High-Level Architecture
-Intervux AI follows a service-oriented architecture designed for scalability and maintainability:
+These notes mix current and planned behaviour. Where they differ from
+[Architecture](ARCHITECTURE.md), follow that page.
 
-1.  **WebSocket Gateway**: Orchestrates real-time audio and metadata flow.
-2.  **Interview Engine**: Manages the stateful conversation and adaptive questioning logic.
-3.  **Evaluation Pipeline**: An asynchronous multi-pass system for candidate scoring.
-4.  **LLM Layer**: A robust wrapper around LLMs featuring safe JSON parsing and provider fallbacks.
-5.  **Persistence Layer**: Dual-storage approach using Redis for real-time session state and PostgreSQL for permanent records.
+- [Backend](backend.md)
+- [Frontend](frontend.md)
+- [Database](database.md)
+- [Interview engine](interview-engine.md)
+- [Evaluation pipeline](evaluation-pipeline.md)
+- [LLM layer](llm-layer.md)
 
----
+## Design records
 
-*See [architecture.md](architecture.md) for a deep dive into the system components.*
+- [High-level design](HLD_Intervux_AI.docx) and [low-level design](LLD_Intervux_AI.docx): early drafts, not updated with the code.
+- Decision records: [runtime](architecture/ADR-001-runtime.md), [event bus](architecture/ADR-002-eventbus.md), [dashboard](architecture/ADR-003-dashboard.md), [projections](architecture/ADR-004-projections.md), [repositories](architecture/ADR-005-repositories.md), [runtime modules](architecture/ADR-006-runtime-modules.md), [state machines](architecture/ADR-007-state-machines.md), and the [interview aggregate](../backend/docs/adr/ADR-008-Interview-Aggregate.md).
+- [Frontend decisions](../frontend/docs/ARCHITECTURE_DECISIONS.md)
