@@ -6,6 +6,7 @@ import uuid
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from backend.infrastructure.database.database import Base
@@ -29,6 +30,15 @@ pytestmark = [
 ]
 
 
+def _ensure_schema(connection):
+    """Create the tables, unless Alembic built this database.
+
+    create_all would add any table a migration left out and hide the gap.
+    """
+    if not inspect(connection).has_table("alembic_version"):
+        Base.metadata.create_all(connection)
+
+
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def stores():
     pg_url = PG_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -45,7 +55,7 @@ async def stores():
     registry._active_index_initialized = True
 
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(_ensure_schema)
     yield sessions, registry, redis_client
     await registry.redis.aclose()
     await redis_client.redis.aclose()
