@@ -1,4 +1,4 @@
-import { CandidateInsightModel } from "../transport/EnvelopeDeserializer";
+import type { CandidateInsightModel } from "../transport/EnvelopeDeserializer";
 
 type Subscriber = (insight: CandidateInsightModel) => void;
 

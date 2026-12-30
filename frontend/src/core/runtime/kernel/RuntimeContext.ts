@@ -1,6 +1,6 @@
 import { EventBus } from '../../events/EventBus';
 import { Logger } from './Logger';
-import { Clock } from './Clock';
+import type { Clock } from './Clock';
 import { RuntimeRegistry } from './RuntimeRegistry';
 
 export interface RuntimeConfig {

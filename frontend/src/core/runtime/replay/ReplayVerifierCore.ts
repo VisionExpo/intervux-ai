@@ -1,5 +1,6 @@
 import { RuntimeKernel } from "../kernel/RuntimeKernel";
-import { DemoSessionReplay } from "./ReplayTypes";
+import type { DemoSessionReplay } from "./ReplayTypes";
+import { RuntimeEvent } from "../../events/RuntimeEvent";
 import { SnapshotHasher } from "./SnapshotHasher";
 import { ReplayMismatchError } from "./ReplayMismatch";
 
@@ -23,7 +24,7 @@ export class ReplayVerifierCore {
                 }
                 
                 // Dispatch Command
-                this.kernel.context.eventBus.emit(tick.command.type, tick.command.payload);
+                await this.kernel.context.eventBus.publish(new RuntimeEvent(tick.command.type, "ReplayVerifier", tick.command.payload));
             } 
             else if (tick.event) {
                 const eventHash = await SnapshotHasher.hash(tick.event);
@@ -32,7 +33,7 @@ export class ReplayVerifierCore {
                 }
 
                 // Dispatch Event
-                this.kernel.context.eventBus.emit(tick.event.type, tick.event.payload);
+                await this.kernel.context.eventBus.publish(new RuntimeEvent(tick.event.type, "ReplayVerifier", tick.event.payload));
             }
 
             // 2. Verify Snapshot parity AFTER executing

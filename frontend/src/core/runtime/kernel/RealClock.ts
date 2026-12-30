@@ -1,4 +1,4 @@
-import { Clock, Disposable } from "./Clock";
+import type { Clock, Disposable } from "./Clock";
 
 export class RealClock implements Clock {
     private startTime: number;

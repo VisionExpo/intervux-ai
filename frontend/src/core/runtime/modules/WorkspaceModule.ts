@@ -1,7 +1,8 @@
-import { RuntimeModule, ModuleHealth } from "./RuntimeModule";
+import type { RuntimeModule, ModuleHealth } from "./RuntimeModule";
 import { RuntimeContext } from "../kernel/RuntimeContext";
 import { DomainEvent } from "../../events/DomainEvent";
-import { WorkspaceType, WorkspaceState, WorkspaceTransition, TransitionReason, TransitionAnimation } from "../../domain/Workspace";
+import { RuntimeEvent } from "../../events/RuntimeEvent";
+import type { WorkspaceType, WorkspaceState, WorkspaceTransition, TransitionReason, TransitionAnimation } from "../../domain/Workspace";
 
 export class WorkspaceModule implements RuntimeModule {
     public readonly id = "workspace_module";
@@ -35,7 +36,7 @@ export class WorkspaceModule implements RuntimeModule {
         // Module disposed
     }
 
-    public async handle(event: DomainEvent): Promise<void> {
+    public async handle(): Promise<void> {
         // Handled via explicit subscription mapping above to maintain strong typing
     }
 
@@ -67,7 +68,7 @@ export class WorkspaceModule implements RuntimeModule {
         this.state.isTransitioning = true;
         this.state.lastTransition = transition;
         
-        this.context.eventBus.emit("WorkspaceTransitionStarted", { transition });
+        void this.context.eventBus.publish(new RuntimeEvent("WorkspaceTransitionStarted", this.id, { transition }));
 
         // Simulate animation/transition latency
         // Later this can be tied to actual React animation completions via callback
@@ -76,14 +77,15 @@ export class WorkspaceModule implements RuntimeModule {
         this.state.activeWorkspace = to;
         this.state.isTransitioning = false;
 
-        this.context.eventBus.emit("WorkspaceTransitionCompleted", { transition });
+        void this.context.eventBus.publish(new RuntimeEvent("WorkspaceTransitionCompleted", this.id, { transition }));
     }
 
-    private async handleTransitionRequest(payload: any) {
+    private async handleTransitionRequest(event: DomainEvent) {
+        const { payload } = event;
         if (payload?.to && payload?.reason) {
             await this.transition(payload.to as WorkspaceType, payload.reason as TransitionReason, payload.animation);
         } else {
-            this.context.eventBus.emit("WorkspaceTransitionFailed", { error: "Invalid transition payload" });
+            void this.context.eventBus.publish(new RuntimeEvent("WorkspaceTransitionFailed", this.id, { error: "Invalid transition payload" }));
         }
     }
 }

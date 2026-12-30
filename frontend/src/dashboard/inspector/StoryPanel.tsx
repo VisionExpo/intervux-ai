@@ -1,12 +1,9 @@
-import React, { useEffect, useState, useContext } from 'react';
-import { RuntimeContext } from '../../providers/RuntimeProvider';
+import React, { useState } from 'react';
 
 // Note: In production this would observe the StoryEngine through context/hooks
 export const StoryPanel: React.FC = () => {
-    const kernel = useContext(RuntimeContext);
-    
     // For demo purposes we mock the state that would be fetched from StoryEngine.getState()
-    const [engineState, setEngineState] = useState({
+    const [engineState] = useState({
         scenario: "Software Engineer",
         currentChapter: "Greeting",
         currentStep: "StartPreparationCommand",

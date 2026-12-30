@@ -26,8 +26,8 @@ export const ExportWidget: React.FC = () => {
             },
             environment: {
                 browser: navigator.userAgent,
-                build: process.env.REACT_APP_VERSION || "1.0.0",
-                commit: process.env.REACT_APP_COMMIT || "local",
+                build: import.meta.env.VITE_APP_VERSION || "1.0.0",
+                commit: import.meta.env.VITE_APP_COMMIT || "local",
                 featureFlags: { developer: true } // Extracted from config in real app
             }
         };
