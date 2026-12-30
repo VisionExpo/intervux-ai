@@ -26,6 +26,7 @@ export default function InviteLandingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const { user } = useAuth();
 
   const accept = async () => {
@@ -34,6 +35,7 @@ export default function InviteLandingPage() {
       return;
     }
     setAccepting(true);
+    setAcceptError(null);
     try {
       await authFetch(API.invite.accept, {
         method: "POST",
@@ -42,7 +44,7 @@ export default function InviteLandingPage() {
       });
       navigate("/interviews");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not accept the invitation");
+      setAcceptError(err instanceof Error ? err.message : "Could not accept the invitation");
     } finally {
       setAccepting(false);
     }
@@ -151,6 +153,7 @@ export default function InviteLandingPage() {
               >
                 {user ? "Accept invitation" : "Accept & create account"}
               </button>
+              {acceptError && <p role="alert" className="text-center text-sm text-rose-400">{acceptError}</p>}
               <p className="text-center text-sm text-[var(--text-primary)]">
                 The recruiter for this role will see the scores, questions, and your answers from
                 every interview you finish after accepting.
