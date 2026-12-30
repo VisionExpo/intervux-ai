@@ -606,16 +606,11 @@ async def complete_mock_interview(
                 from backend.models.recruiter_dashboard_models import Candidate
 
                 invitation = await session.get(Candidate, interview.invitation_id)
-                # A savepoint, so a failed copy cannot lose the interview itself.
-                try:
-                    async with session.begin_nested():
-                        await _report_to_recruiter(
-                            session, invitation, interview.created_at, now, avg, answers
-                        )
-                except Exception:
-                    logger.exception(
-                        "Could not report the interview to the recruiter for session_id=%s", session_id
-                    )
+                # If this fails the interview is not completed either, so the candidate
+                # can take it again instead of being locked out with nothing reported.
+                await _report_to_recruiter(
+                    session, invitation, interview.created_at, now, avg, answers
+                )
 
             # Redis and SQL cannot share a transaction. Recheck ownership as
             # late as possible before committing so a superseded socket does

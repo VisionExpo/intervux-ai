@@ -328,7 +328,18 @@ async def test_unusable_invite_is_refused_everywhere(
 
 
 @pytest.mark.asyncio
-async def test_failed_recruiter_copy_does_not_lose_the_interview(
+async def test_cancelled_invite_cannot_be_accepted(client, test_candidate, invite, recruiter_headers):
+    page = f"/api/candidate/invite/validate/{invite}"
+    assert (await client.get(page)).status_code == 200
+    cancelled = await client.patch(
+        f"/api/candidates/{test_candidate.id}/status?status=cancelled", headers=recruiter_headers
+    )
+    assert cancelled.status_code == 200
+    assert (await client.get(page)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_interview_is_not_finished_when_the_recruiter_copy_fails(
     client, db_session, accepted, candidate_headers, monkeypatch
 ):
     from backend.modules.interview import persistence
@@ -337,11 +348,13 @@ async def test_failed_recruiter_copy_does_not_lose_the_interview(
         raise RuntimeError("copy failed")
 
     monkeypatch.setattr(persistence, "_report_to_recruiter", broken)
-    session_id = (await start(client, candidate_headers, accepted)).json()["session_id"]
-    await finish(db_session, session_id)
+    # Undoing the test transaction would also undo the setup, so only record it.
+    undone = []
 
-    saved = await db_session.scalar(
-        select(MockInterview.status).where(MockInterview.session_id == session_id)
-    )
-    assert saved == "completed"
-    assert await interview_count(db_session) == 0
+    async def rollback():
+        undone.append(True)
+
+    session_id = (await start(client, candidate_headers, accepted)).json()["session_id"]
+    monkeypatch.setattr(db_session, "rollback", rollback)
+    assert not await complete_mock_interview(session_id, {"summary": "ok"}, ANSWERS, db=db_session)
+    assert undone

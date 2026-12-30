@@ -29,6 +29,7 @@ async def get_open_invitation(db: AsyncSession, token: str) -> Candidate:
             Candidate.interview_link == f"/invite/{token}",
             Candidate.interview_link_expires_at > datetime.now(timezone.utc).replace(tzinfo=None),
             Candidate.candidate_profile_id.is_(None),
+            Candidate.status != CandidateStatus.CANCELLED.value,
         )
     )
     candidate = result.scalar_one_or_none()
@@ -39,10 +40,14 @@ async def get_open_invitation(db: AsyncSession, token: str) -> Candidate:
 
 async def accept_invitation(db: AsyncSession, candidate_id: str, profile_id: int) -> None:
     """Link the invitation to an account. The caller commits."""
-    # The IS NULL check is in the write so two accounts cannot both accept.
+    # Checked in the write, so two accounts cannot both accept and a cancellation holds.
     result = await db.execute(
         update(Candidate)
-        .where(Candidate.id == candidate_id, Candidate.candidate_profile_id.is_(None))
+        .where(
+            Candidate.id == candidate_id,
+            Candidate.candidate_profile_id.is_(None),
+            Candidate.status != CandidateStatus.CANCELLED.value,
+        )
         .values(candidate_profile_id=profile_id, status=CandidateStatus.SCHEDULED.value)
     )
     if result.rowcount != 1:

@@ -87,8 +87,8 @@ which sets `candidates.candidate_profile_id`.
 
 **Recruiter views use different tables.** Recruiter reports read `interviews` and
 `interview_questions`. When a direct interview finishes, `complete_mock_interview`
-copies it there in the same transaction. If the copy fails, the interview itself is
-still saved and the error is logged.
+copies it there in the same transaction. If the copy fails, the interview is not
+marked as finished, and the candidate can take it again.
 
 ## Code the live interview does not use
 
