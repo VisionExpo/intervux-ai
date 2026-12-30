@@ -24,7 +24,7 @@ export class ReplayVerifierCore {
                 }
                 
                 // Dispatch Command
-                void this.kernel.context.eventBus.publish(new RuntimeEvent(tick.command.type, "ReplayVerifier", tick.command.payload));
+                await this.kernel.context.eventBus.publish(new RuntimeEvent(tick.command.type, "ReplayVerifier", tick.command.payload));
             } 
             else if (tick.event) {
                 const eventHash = await SnapshotHasher.hash(tick.event);
@@ -33,7 +33,7 @@ export class ReplayVerifierCore {
                 }
 
                 // Dispatch Event
-                void this.kernel.context.eventBus.publish(new RuntimeEvent(tick.event.type, "ReplayVerifier", tick.event.payload));
+                await this.kernel.context.eventBus.publish(new RuntimeEvent(tick.event.type, "ReplayVerifier", tick.event.payload));
             }
 
             // 2. Verify Snapshot parity AFTER executing

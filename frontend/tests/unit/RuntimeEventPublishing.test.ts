@@ -92,6 +92,29 @@ describe('runtime components publish through the EventBus', () => {
         expect(events.map(e => [e.type, e.payload])).toEqual([['Recorded', { a: 1 }]]);
     });
 
+    it.each(['command', 'event'] as const)('ReplayVerifierCore waits for async %s handlers before hashing', async (kind) => {
+        vi.useRealTimers();
+        const kernel = new RuntimeKernel({});
+        const state = { done: false };
+        vi.spyOn(kernel, 'snapshot').mockImplementation(() => ({ ...state }));
+        kernel.context.eventBus.subscribe('Recorded', async () => {
+            await new Promise(resolve => setTimeout(resolve, 20));
+            state.done = true;
+        });
+        const recorded = { type: 'Recorded', payload: {} };
+        const session = {
+            schema: 'intervux-replay-v1', runtimeVersion: '1.0.0', scenario: 's', seed: 1,
+            generatedAt: '', platform: { frontend: 'test' },
+            timeline: [{
+                tick: 1, [kind]: recorded,
+                [`${kind}Hash`]: await SnapshotHasher.hash(recorded),
+                snapshotHash: await SnapshotHasher.hash({ done: true }),
+            }],
+        };
+
+        await expect(new ReplayVerifierCore(kernel, session).verify()).resolves.toBe(true);
+    });
+
     it('DemoController publishes scheduled events', async () => {
         const kernel = new RuntimeKernel({});
         const events = recordEvents(kernel);
