@@ -15,6 +15,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: intervux_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d intervux_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +69,16 @@ jobs:
       - name: Check repository files are UTF-8
         run: python backend/scripts/check_utf8.py
 
+      # The database is empty at this point, so this runs every migration.
+      - name: Migrate an empty PostgreSQL database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/intervux_ci
+        run: |
+          alembic upgrade head
+          alembic current
+
+      # The ownership tests reuse the migrated database, so they check the
+      # schema that Alembic builds. They are skipped if either variable is unset.
       - name: Run tests
         run: pytest -vv
 
