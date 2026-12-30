@@ -47,6 +47,8 @@ pyyaml==6.0.1
 # Task Queue and Message Broker
 redis==5.0.7
 celery==5.4.0
+# celery leaves kombu open; 5.6+ rejects redis 5.x and stops the worker.
+kombu==5.5.4
 flower==2.0.1
 
 # Database Driver

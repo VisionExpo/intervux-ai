@@ -16,7 +16,7 @@ what is still open.
 
 - [What it does](#what-it-does)
 - [Quickstart with Docker](#quickstart-with-docker)
-- [Known setup issues](#known-setup-issues)
+- [Known limitations](#known-limitations)
 - [Manual setup](#manual-setup)
 - [Architecture](#architecture)
 - [Tests](#tests)
@@ -75,7 +75,6 @@ The frontend file already points at `http://localhost:8000` and needs no edits.
 | `DATABASE_URL` | Yes | `postgresql://intervux:<POSTGRES_PASSWORD>@db:5432/intervux`. The host is `db`, the Compose service name. |
 | `JWT_SECRET_KEY` | Yes | A long random string, for example from `openssl rand -hex 32`. The backend refuses to start without it. |
 | `FLOWER_BASIC_AUTH` | Yes | `user:password` for the Celery monitor. |
-| `CELERY_TASK_IGNORE_RESULT` | For avatar speech | Add this line with the value `false`. It is not in the example file. See [Known setup issues](#known-setup-issues). |
 | `GOOGLE_API_KEY` | For AI features | Your Gemini API key. |
 | `ENABLE_DEMO_USERS`, `DEMO_ADMIN_PASS`, `DEMO_RECRUITER_PASS` | For the admin and recruiter pages | See [Signing in](#5-open-the-app-and-sign-in). |
 
@@ -83,7 +82,17 @@ Do not commit this file.
 
 ### 4. Start the stack
 
-First apply the two fixes in [Known setup issues](#known-setup-issues), then run:
+On Linux, create the mounted folders first, so that Docker does not create them as
+root:
+
+```bash
+mkdir -p uploads logs
+```
+
+The containers run as user ID 1000. If yours differs (check with `id -u`), also run
+`sudo chown 1000 uploads logs`.
+
+Then start everything:
 
 ```bash
 docker compose --env-file .env.docker up --build
@@ -117,39 +126,10 @@ DEMO_RECRUITER_PASS=<choose a password>
 The accounts are `admin@intervux.ai` and `recruiter@intervux.ai`. An account exists
 only when its own password is set, and both stay off when `ENV=production`.
 
-## Known setup issues
+## Known limitations
 
-These are defects in the current code and configuration, not optional tuning.
-
-**The Celery worker exits on a fresh install.** `backend/requirements.txt` pins
-`redis==5.0.7` but not `kombu`, and current `kombu` releases need a newer `redis`.
-The worker stops with `VersionMismatch: Redis transport requires redis-py versions
-6.1.0 or later`. Until the pin is added, add this line to
-`backend/requirements.txt` before you build:
-
-```text
-kombu<5.6
-```
-
-**On Linux, the backend and worker fail with `permission denied`.** The entrypoint
-script is not marked executable in Git. Fix that, and create the mounted folders so
-that Docker does not create them as root:
-
-```bash
-chmod +x docker/entrypoint.sh
-mkdir -p uploads logs
-```
-
-The containers run as user ID 1000. If yours differs (check with `id -u`), run
-`sudo chown 1000 uploads logs` too.
-
-**The avatar shows text but does not speak.** The backend waits for a Celery result
-that is discarded by default. Setting `CELERY_TASK_IGNORE_RESULT=false`, as in step
-3, makes the worker return it. The default voice also needs internet access.
-
-**No live transcript appears while a candidate speaks.** Under Compose, the backend
-and worker do not share the temporary folder that holds the audio. The answer is
-still transcribed in the backend when the candidate finishes speaking.
+- **No live transcript appears under Docker while a candidate speaks.** The backend and worker do not share the temporary folder that holds the audio. The answer is still transcribed in the backend when the candidate finishes speaking.
+- **Avatar speech needs internet access** with the default voice service.
 
 ## Manual setup
 
@@ -166,7 +146,7 @@ You need:
 ```bash
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r backend/requirements.txt "kombu<5.6"
+pip install -r backend/requirements.txt
 ```
 
 On Windows, also run `pip install -r requirements/windows.txt`.
@@ -178,7 +158,6 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/intervux
 REDIS_URL=redis://localhost:6379/0
 JWT_SECRET_KEY=<output of: python -c "import secrets; print(secrets.token_hex(32))">
 GOOGLE_API_KEY=<your Gemini API key>
-CELERY_TASK_IGNORE_RESULT=false
 ```
 
 Start the API from the repository root. It applies migrations on startup.
@@ -255,24 +234,27 @@ docker-compose.yaml        Local stack
 
 ## Tests
 
-The backend tests use SQLite and need no running services:
+The [CI workflow](.github/workflows/tests.yml) runs the backend tests, a database
+migration, the frontend build, and the frontend tests on each push and pull request.
+
+To run them yourself:
 
 ```bash
-pip install -r requirements/test.txt
-pytest tests backend/tests
+# Backend, from the repository root
+pip install -r backend/requirements.txt -r requirements/test.txt
+pytest
+
+# Frontend, from frontend/
+npm install
+npm run build
+npm test
 ```
 
-On commit `de4d654` with Python 3.11, this gave 295 passed and 2 skipped. Plain
-`pytest` runs only `tests/`, which is what the
-[CI workflow](.github/workflows/tests.yml) does on each push and pull request.
+The backend tests use SQLite. Two interview ownership tests need PostgreSQL and
+Redis, and are skipped unless `OWNERSHIP_TEST_DATABASE_URL` and
+`OWNERSHIP_TEST_REDIS_URL` are set.
 
-CI does not check the frontend, and these checks fail on the same commit:
-
-| Command, run in `frontend/` | Result |
-|---|---|
-| `npm run build` | Fails on TypeScript errors. The development server still works. |
-| `npm run lint` | 122 errors, 1 warning |
-| `npx vitest run` | 9 tests pass, but the run fails because it also picks up a Playwright file |
+`npm run lint` still reports existing errors, so CI does not run it.
 
 ## Documentation
 
