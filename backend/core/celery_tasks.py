@@ -70,7 +70,14 @@ def transcribe_audio_task(self, filepath: str, suffix: str, session_id: str) -> 
     return transcript
 
 
-@celery_app.task(bind=True, base=ErrorHandlingTask, name="backend.core.celery_tasks.synthesize_tts_task")
+# TTSService waits for this result, so it must be stored even though results are
+# ignored by default (CELERY_TASK_IGNORE_RESULT).
+@celery_app.task(
+    bind=True,
+    base=ErrorHandlingTask,
+    name="backend.core.celery_tasks.synthesize_tts_task",
+    ignore_result=False,
+)
 def synthesize_tts_task(self, text: str) -> Dict[str, Any]:
     """CPU/IO-bound audio synthesis. Returns b64 encoded audio."""
     from backend.services.tts_service import synthesize_speech_with_visemes

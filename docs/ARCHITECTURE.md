@@ -61,7 +61,8 @@ reconnect grace period is not implemented.
 | Data | Location | Lifetime |
 |---|---|---|
 | Interview state (`InterviewState` and the evaluation cache) | Redis `interview:state_obj:<session_id>` | 2 hours after the last save, or until the interview ends |
-| Which connection is active | Redis `session:<session_id>` and `session_active_ids` | 2 minutes, renewed by a heartbeat every 20 seconds |
+| Which connection is active | Redis `session:<session_id>` | 2 minutes, renewed by a heartbeat every 20 seconds |
+| Index of active sessions | Redis set `session_active_ids` | No expiry. An ID is removed when its session ends, or at the next session count if its key has expired |
 | Ownership and status | PostgreSQL `mock_interviews`: `status`, `connection_state`, `connection_generation`, `claim_id` | Permanent |
 | Scores, transcript, and report | PostgreSQL `mock_interviews` | Permanent |
 
