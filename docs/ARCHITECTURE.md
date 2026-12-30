@@ -71,9 +71,17 @@ the interview's row is locked, so a replaced connection cannot write after the n
 one takes over.
 
 **Recruiter views use different tables.** Recruiter reports read `interviews` and
-related tables, not `mock_interviews`. No application code copies results between
-them. Only [`seed_dashboard.py`](../backend/scripts/seed_dashboard.py) writes to
-`interviews`.
+`interview_questions`, not `mock_interviews`. When a candidate opens a recruiter's
+invite link and signs up or accepts it, `candidates.candidate_profile_id` records
+which account accepted. From then on, `complete_mock_interview` also copies that
+account's finished interviews to the recruiter tables, in the same transaction.
+
+- An account without an accepted invitation is never copied.
+- Interviews finished before accepting stay private.
+- Access goes through the invitation's job post, so only the recruiter who owns it
+  and admins can read the copy.
+- If the copy fails, the candidate's own result is still saved and the error is
+  logged.
 
 ## Code the live interview does not use
 

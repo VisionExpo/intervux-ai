@@ -13,10 +13,10 @@ const API_BASE_URL = import.meta.env.VITE_API_URL;
 export default function Signup() {
   const navigate = useNavigate();
   const location = useLocation();
-  const inviteState = location.state as { inviteToken?: string; email?: string } | null;
+  const inviteState = location.state as { inviteToken?: string; name?: string } | null;
 
-  const [name, setName] = useState(inviteState?.email || "");
-  const [email, setEmail] = useState(inviteState?.email || "");
+  const [name, setName] = useState(inviteState?.name || "");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");

@@ -11,6 +11,26 @@ class CandidateSignup(BaseModel):
     invite_token: Optional[str] = None
 
 
+class InviteAccept(BaseModel):
+    token: str
+
+
+class InvitedCandidate(BaseModel):
+    name: str
+    role: str
+
+
+class InvitedJob(BaseModel):
+    title: str
+    description: str
+
+
+class InviteDetails(BaseModel):
+    candidate: InvitedCandidate
+    job: Optional[InvitedJob] = None
+    status: str
+
+
 class CandidateProfileResponse(BaseModel):
     id: int
     user_id: str

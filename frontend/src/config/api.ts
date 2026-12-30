@@ -1,14 +1,20 @@
 export const API = {
   candidates: "/api/candidate",
-  jobPosts: "/api/recruiter/job-posts",
+  jobPosts: "/api/job-posts",
   interviews: "/api/candidate/mock-interview",
   recruiter: {
-    dashboard: "/api/recruiter/dashboard",
-    candidates: "/api/recruiter/candidates",
+    dashboard: "/api/dashboard",
+    candidates: "/api/candidates",
+    interviews: "/api/interviews",
+    interview: (id: string) => `/api/interview/${encodeURIComponent(id)}`,
   },
   admin: {
     dashboard: "/api/admin/evaluation-dashboard",
     auditLogs: "/api/admin/audit-logs",
+  },
+  invite: {
+    validate: (token: string) => `/api/candidate/invite/validate/${encodeURIComponent(token)}`,
+    accept: "/api/candidate/invite/accept",
   },
   auth: {
     login: "/api/auth/login",

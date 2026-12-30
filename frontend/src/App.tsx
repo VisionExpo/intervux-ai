@@ -18,6 +18,7 @@ const CandidateIntelligencePage = lazy(() => import("./dashboard/CandidateIntell
 const RecruiterOperationsPage = lazy(() => import("./dashboard/RecruiterOperationsPage"));
 const RecruiterCandidatesPage = lazy(() => import("./recruiter/RecruiterCandidatesPage"));
 const RecruiterInterviewsPage = lazy(() => import("./recruiter/RecruiterInterviewsPage"));
+const RecruiterInterviewReportPage = lazy(() => import("./recruiter/RecruiterInterviewReportPage"));
 const AdminCommandCenterPage = lazy(() => import("./admin/AdminCommandCenterPage"));
 const AdminAuditLogsPage = lazy(() => import("./admin/AdminAuditLogsPage"));
 const AdminExperimentsPage = lazy(() => import("./admin/AdminExperimentsPage"));
@@ -43,6 +44,12 @@ function ProtectedRoute({ children, allowedRoles }: { children: ReactNode; allow
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (allowedRoles && user?.role && !allowedRoles.includes(user.role)) return <RoleHomeRedirect />;
   return <>{children}</>;
+}
+
+/** Candidates and recruiters share this address but see different pages. */
+function InterviewsRoute() {
+  const { user } = useAuth();
+  return user?.role === "candidate" ? <Interviews /> : <RecruiterInterviewsPage />;
 }
 
 function LogoutRoute() {
@@ -80,15 +87,15 @@ function AppContent() {
           {/* Candidate Routes */}
           <Route path="/candidate" element={<CandidateIntelligencePage />} />
             <Route path="/profile" element={<ProtectedRoute allowedRoles={["candidate"]}><CandidateProfile /></ProtectedRoute>} />
-            <Route path="/interviews" element={<ProtectedRoute allowedRoles={["candidate"]}><Interviews /></ProtectedRoute>} />
+            <Route path="/interviews" element={<InterviewsRoute />} />
             <Route path="/mock-interview" element={<Navigate to="/interviews" replace />} />
             <Route path="/interview-history" element={<Navigate to="/interviews" replace />} />
             <Route path="/notifications" element={<ProtectedRoute allowedRoles={["candidate"]}><CandidateNotifications /></ProtectedRoute>} />
           
           {/* Recruiter Routes */}
           <Route path="/recruiter" element={<RecruiterOperationsPage />} />
-          <Route path="/candidates" element={<RecruiterCandidatesPage />} />
-          <Route path="/interviews" element={<RecruiterInterviewsPage />} />
+          <Route path="/candidates" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterCandidatesPage /></ProtectedRoute>} />
+          <Route path="/recruiter/interviews/:interviewId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterInterviewReportPage /></ProtectedRoute>} />
           <Route path="/analytics" element={<AnalyticsIntelligencePage />} />
           
           {/* Admin Routes */}

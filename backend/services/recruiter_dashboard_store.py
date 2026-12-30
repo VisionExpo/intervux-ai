@@ -12,6 +12,7 @@ from backend.models.recruiter_dashboard import (
     CandidateComparisonRow,
     CandidateCreate,
     CandidateInterviewReport,
+    InterviewListItem,
     InterviewSummary,
     JobPost,
     JobPostCreate,
@@ -34,6 +35,42 @@ from backend.models.recruiter_dashboard_models import (
 from backend.core.security.rbac import can_access_interview
 
 
+async def list_interviews(
+    db: AsyncSession, page: int = 1, limit: int = 20, recruiter_id: str | None = None
+) -> list[InterviewListItem]:
+    """Finished interviews, newest first (recruiter_id None: every recruiter's)."""
+    safe_limit = max(1, min(limit, 100))
+    query = (
+        select(Interview, Candidate.name)
+        .join(Candidate, Candidate.id == Interview.candidate_id)
+        .where(Interview.completed_at.is_not(None))
+    )
+    if recruiter_id is not None:
+        query = query.join(JobPostModel, Candidate.job_post_id == JobPostModel.id).where(
+            JobPostModel.recruiter_id == recruiter_id
+        )
+    query = (
+        query.order_by(Interview.completed_at.desc(), Interview.id)
+        .offset((max(page, 1) - 1) * safe_limit)
+        .limit(safe_limit)
+    )
+    return [
+        InterviewListItem(
+            id=interview.id,
+            candidate_id=interview.candidate_id,
+            candidate_name=name,
+            role=interview.role,
+            overall_score=interview.overall_score or 0.0,
+            technical_score=interview.technical_score or 0.0,
+            communication_score=interview.communication_score or 0.0,
+            problem_solving_score=interview.problem_solving_score or 0.0,
+            started_at=interview.started_at or interview.completed_at,
+            completed_at=interview.completed_at,
+        )
+        for interview, name in (await db.execute(query)).all()
+    ]
+
+
 async def list_candidates(
     db: AsyncSession,
     page: int = 1,
@@ -46,10 +83,6 @@ async def list_candidates(
     safe_limit = max(1, min(limit, 100))
     offset = (safe_page - 1) * safe_limit
 
-    result = await db.execute(select(Interview.candidate_id, Interview.id))
-    interview_rows = result.all()
-    interview_ids = {row.candidate_id: row.id for row in interview_rows}
-    
     query = select(Candidate)
 
     if recruiter_id is not None:
@@ -73,7 +106,17 @@ async def list_candidates(
     query = query.order_by(Candidate.created_at.desc()).offset(offset).limit(safe_limit)
     res = await db.execute(query)
     candidates = res.scalars().all()
-    
+
+    # Oldest first, so the latest interview is the one kept per candidate.
+    latest = {
+        row.candidate_id: row
+        for row in await db.execute(
+            select(Interview.candidate_id, Interview.id, Interview.overall_score)
+            .where(Interview.candidate_id.in_([candidate.id for candidate in candidates]))
+            .order_by(Interview.completed_at.asc().nulls_first())
+        )
+    }
+
     return [
         {
             "id": candidate.id,
@@ -82,7 +125,9 @@ async def list_candidates(
             "role": candidate.role,
             "resume_url": candidate.resume_url or "",
             "created_at": candidate.created_at,
-            "interview_id": interview_ids.get(candidate.id),
+            "status": candidate.status,
+            "interview_id": latest[candidate.id].id if candidate.id in latest else None,
+            "score": latest[candidate.id].overall_score if candidate.id in latest else None,
         }
         for candidate in candidates
     ]
@@ -190,6 +235,7 @@ async def get_interview_report(
             "role": candidate.role,
             "resume_url": candidate.resume_url or "",
             "created_at": candidate.created_at,
+            "status": candidate.status,
         },
         interview=InterviewSummary(
             id=interview.id,
@@ -284,15 +330,17 @@ async def compare_candidates(db: AsyncSession, recruiter_id: str | None = None) 
         Interview.communication_score.label("communication"),
         Interview.overall_score.label("overall"),
     ).join(Interview, Candidate.id == Interview.candidate_id).order_by(
-        Interview.overall_score.desc()
+        Interview.completed_at.asc().nulls_first()
     )
     if recruiter_id is not None:
         query = query.join(JobPostModel, Candidate.job_post_id == JobPostModel.id).filter(
             JobPostModel.recruiter_id == recruiter_id
         )
     res = await db.execute(query)
-    rows = res.all()
-    
+    # One row per candidate: the latest interview, best score first.
+    latest = {row.candidate_id: row for row in res}
+    rows = sorted(latest.values(), key=lambda row: row.overall or 0.0, reverse=True)
+
     return [
         CandidateComparisonRow(
             candidate_id=row.candidate_id,

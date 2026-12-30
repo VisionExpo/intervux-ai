@@ -38,6 +38,8 @@ from backend.core.security.upload_validation import (
 from backend.core.logging.logger import get_logger
 from backend.modules.candidate.schemas import (
     CandidateSignup,
+    InviteAccept,
+    InviteDetails,
     CandidateProfileResponse,
     CandidateProfileUpdate,
     ResumeUploadResponse,
@@ -45,6 +47,10 @@ from backend.modules.candidate.schemas import (
     MockInterviewStartResponse,
     NotificationResponse,
     DashboardResponse,
+)
+from backend.modules.candidate.services.invitations import (
+    accept_invitation,
+    get_open_invitation,
 )
 from backend.modules.candidate.services.profile_scoring import (
     RESUME_RATE_LIMIT_MAX_ATTEMPTS,
@@ -85,6 +91,12 @@ async def candidate_signup(candidate_data: CandidateSignup, request: Request):
                 detail="Email already registered",
             )
 
+        invited = (
+            await get_open_invitation(db, candidate_data.invite_token)
+            if candidate_data.invite_token
+            else None
+        )
+
         try:
             db_user = User(
                 email=candidate_data.email,
@@ -97,16 +109,6 @@ async def candidate_signup(candidate_data: CandidateSignup, request: Request):
 
             user_id = f"candidate-{db_user.id}"
 
-            # Link invitation if token present
-            if candidate_data.invite_token:
-                from backend.models.recruiter_dashboard_models import Candidate as RecruiterCandidate
-                link_pattern = f"%/invite/{candidate_data.invite_token}%"
-                inv_res = await db.execute(select(RecruiterCandidate).filter(RecruiterCandidate.interview_link.like(link_pattern)))
-                recruiter_candidate = inv_res.scalar_one_or_none()
-                if recruiter_candidate:
-                    recruiter_candidate.status = "scheduled" # Mark as ready for interview
-                    logger.info(f"Linked new user to invitation for {recruiter_candidate.name}")
-
             profile = CandidateProfile(
                 user_id=user_id,
                 name=candidate_data.name,
@@ -114,7 +116,13 @@ async def candidate_signup(candidate_data: CandidateSignup, request: Request):
                 mock_interviews_remaining=3,
             )
             db.add(profile)
+            if invited is not None:
+                await db.flush()
+                await accept_invitation(db, invited.id, profile.id)
             await db.commit()
+        except HTTPException:
+            await db.rollback()
+            raise
         except Exception:
             await db.rollback()
             raise HTTPException(status_code=500, detail="Signup failed, please try again")
@@ -126,6 +134,49 @@ async def candidate_signup(candidate_data: CandidateSignup, request: Request):
             "role": Role.CANDIDATE,
         }
         return create_token_pair(user_data)
+
+
+# =========================================================
+# Invitation Routes
+# =========================================================
+
+
+@router.get("/invite/validate/{token}", response_model=InviteDetails)
+async def validate_invite(token: str):
+    """Describe an open invitation to whoever holds its link (no sign-in)."""
+    from backend.models.recruiter_dashboard_models import JobPost
+
+    async with AsyncSessionLocal() as db:
+        invited = await get_open_invitation(db, token)
+        job = None
+        if invited.job_post_id:
+            res = await db.execute(select(JobPost).filter(JobPost.id == invited.job_post_id))
+            job = res.scalar_one_or_none()
+        return InviteDetails(
+            candidate={"name": invited.name, "role": invited.role},
+            job={"title": job.title, "description": job.description or ""} if job else None,
+            status=invited.status,
+        )
+
+
+@router.post("/invite/accept")
+async def accept_invite(
+    body: InviteAccept, current_user: TokenData = Depends(get_current_user)
+):
+    """Accept an invitation with an account that already exists."""
+    if current_user.role != Role.CANDIDATE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only candidates can accept an invitation")
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(CandidateProfile).filter(CandidateProfile.user_id == current_user.user_id))
+        profile = res.scalar_one_or_none()
+        if not profile:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+
+        invited = await get_open_invitation(db, body.token)
+        await accept_invitation(db, invited.id, profile.id)
+        await db.commit()
+        return {"message": "Invitation accepted"}
 
 
 # =========================================================
