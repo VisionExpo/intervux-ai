@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, type ReactNode } from "react";
-import { HashRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "./hooks/useAuth";
 import { EnterpriseAppLayout } from "./layouts/EnterpriseAppLayout";
@@ -52,6 +52,14 @@ function InterviewsRoute() {
   return user?.role === "candidate" ? <Interviews /> : <RecruiterInterviewsPage />;
 }
 
+function SignupRoute() {
+  const { isAuthenticated } = useAuth();
+  const invited = Boolean((useLocation().state as { inviteToken?: string } | null)?.inviteToken);
+  if (!isAuthenticated) return <Signup />;
+  // An invited signup continues to the interview waiting for it.
+  return invited ? <Navigate to="/interviews" replace /> : <RoleHomeRedirect />;
+}
+
 function LogoutRoute() {
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -74,7 +82,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={isAuthenticated ? <RoleHomeRedirect /> : <LandingPage />} />
         <Route path="/login" element={isAuthenticated ? <RoleHomeRedirect /> : <Login />} />
-        <Route path="/signup" element={isAuthenticated ? <RoleHomeRedirect /> : <Signup />} />
+        <Route path="/signup" element={<SignupRoute />} />
         <Route path="/invite/:token" element={<InviteLandingPage />} />
 
         <Route
@@ -120,7 +128,7 @@ function AppContent() {
           }
         />
         <Route
-          path="/report"
+          path="/report/:sessionId?"
           element={
             <ProtectedRoute>
               <CandidateInterviewReport />

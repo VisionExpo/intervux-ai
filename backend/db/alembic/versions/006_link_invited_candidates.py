@@ -1,12 +1,11 @@
-"""Link a recruiter's candidate to the account that accepted the invitation.
+"""Tie recruiter invitations to candidate accounts and their direct interviews.
 
-``candidates`` (recruiter side) and ``candidate_profiles`` (the candidate's own
-account) had no relationship, so a finished mock interview could not be shown to
-the recruiter who asked for it.
+* candidates.candidate_profile_id: the account that accepted the invitation.
+* mock_interviews.invitation_id: the invitation a live interview was taken for.
+  NULL means a practice mock, which only the candidate may see.
 
-The column stays NULL for existing rows: which account belongs to which
-invitation was never recorded, and email addresses are not verified, so there is
-no safe backfill.
+Both stay NULL for existing rows. Which account belongs to which older invitation
+was never recorded, and every interview taken so far was a practice mock.
 
 Revision ID: 006
 Revises: 005
@@ -21,22 +20,27 @@ down_revision: Union[str, None] = "005"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-COLUMN = "candidate_profile_id"
-INDEX = "ix_candidates_candidate_profile_id"
+# (table, column, type, referenced column)
+LINKS = (
+    ("candidates", "candidate_profile_id", sa.Integer, "candidate_profiles.id"),
+    ("mock_interviews", "invitation_id", sa.String, "candidates.id"),
+)
 
 
 def upgrade() -> None:
-    # Databases built with create_all and then stamped may already have both.
+    # Databases built with create_all and then stamped may already have these.
     inspector = sa.inspect(op.get_bind())
-    if COLUMN not in {column["name"] for column in inspector.get_columns("candidates")}:
-        op.add_column(
-            "candidates",
-            sa.Column(COLUMN, sa.Integer(), sa.ForeignKey("candidate_profiles.id"), nullable=True),
-        )
-    if INDEX not in {index["name"] for index in inspector.get_indexes("candidates")}:
-        op.create_index(INDEX, "candidates", [COLUMN])
+    for table, column, column_type, target in LINKS:
+        if column not in {item["name"] for item in inspector.get_columns(table)}:
+            op.add_column(
+                table, sa.Column(column, column_type(), sa.ForeignKey(target), nullable=True)
+            )
+        index = f"ix_{table}_{column}"
+        if index not in {item["name"] for item in inspector.get_indexes(table)}:
+            op.create_index(index, table, [column])
 
 
 def downgrade() -> None:
-    op.drop_index(INDEX, table_name="candidates")
-    op.drop_column("candidates", COLUMN)
+    for table, column, _type, _target in reversed(LINKS):
+        op.drop_index(f"ix_{table}_{column}", table_name=table)
+        op.drop_column(table, column)

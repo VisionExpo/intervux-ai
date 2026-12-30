@@ -60,6 +60,7 @@ export default function RecruiterOperationsPage() {
               <option value="All" className="text-black">All Stages</option>
               <option value="invited" className="text-black">Invited</option>
               <option value="scheduled" className="text-black">Scheduled</option>
+              <option value="in_progress" className="text-black">In progress</option>
               <option value="completed" className="text-black">Completed</option>
             </select>
           </label>

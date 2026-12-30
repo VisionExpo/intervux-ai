@@ -59,8 +59,8 @@ async def get_recruiter_dashboard(
     counts = {row[0]: row[1] for row in status_rows}
     candidates_count = sum(counts.values())
     pipeline_stats = [
-        {"stage": status.value.capitalize(), "count": str(counts.get(status.value, 0))}
-        for status in [CandidateStatus.INVITED, CandidateStatus.SCHEDULED, CandidateStatus.COMPLETED]
+        {"stage": status.value.replace("_", " ").capitalize(), "count": str(counts.get(status.value, 0))}
+        for status in [CandidateStatus.INVITED, CandidateStatus.SCHEDULED, CandidateStatus.IN_PROGRESS, CandidateStatus.COMPLETED]
     ]
 
     # Recent candidates

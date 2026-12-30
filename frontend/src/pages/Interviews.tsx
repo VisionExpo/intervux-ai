@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { API } from "../config/api";
 import { authFetch } from "../hooks/authFetch";
 import { GlassCard } from "../components/ui/GlassCard/GlassCard";
 import { Button } from "../components/ui/Button/Button";
@@ -22,7 +23,13 @@ interface InterviewRecord {
   status: string;
   interview_number: number;
   created_at: string;
-  type?: "practice" | "invited";
+  type: "practice" | "invited";
+  role: string | null;
+}
+
+interface OpenInvitation {
+  id: string;
+  job_title: string;
 }
 
 interface ProfileData {
@@ -37,23 +44,26 @@ export default function Interviews() {
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
-  const [_error, setError] = useState("");
+  const [invitations, setInvitations] = useState<OpenInvitation[]>([]);
+  const [error, setError] = useState("");
   const startSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     Promise.all([
       authFetch<InterviewRecord[]>("/api/candidate/mock-interview/history"),
-      authFetch<ProfileData>("/api/candidate/profile")
+      authFetch<ProfileData>("/api/candidate/profile"),
+      authFetch<OpenInvitation[]>(API.invitations.list)
     ])
-      .then(([history, profileData]) => {
+      .then(([history, profileData, open]) => {
         setInterviews(history);
+        setInvitations(open);
         setProfile(profileData);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load data"))
       .finally(() => setIsLoading(false));
   }, []);
 
-  const startInterview = async () => {
+  const startInterview = async (invitation?: OpenInvitation) => {
     if (isStarting) return;
     setIsStarting(true);
     setError("");
@@ -63,11 +73,11 @@ export default function Interviews() {
         session_id: string;
         mock_interview_id: number;
         message: string;
-      }>("/api/candidate/mock-interview/start", { method: "POST" });
+      }>(invitation ? API.invitations.start(invitation.id) : "/api/candidate/mock-interview/start", { method: "POST" });
 
       sessionStorage.setItem("mock_session_id", response.session_id);
       // Fresh navigation with session ID in query
-      navigate(`/interview-session?mock_session_id=${encodeURIComponent(response.session_id)}`);
+      navigate(`/interview-session?mock_session_id=${encodeURIComponent(response.session_id)}${invitation ? "&type=invited" : ""}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start interview");
     } finally {
@@ -110,7 +120,7 @@ export default function Interviews() {
 
   // Priority ordered evaluation for labels and actions
   let buttonText = isStarting ? "Starting..." : "Start Interview";
-  let buttonAction: (() => void) | (() => Promise<void>) = startInterview;
+  let buttonAction: (() => void) | (() => Promise<void>) = () => startInterview();
   let variant: "primary" | "secondary" = "primary";
 
   if (!hasResume) {
@@ -145,6 +155,8 @@ export default function Interviews() {
         </h1>
         <p className={styles.subtitle}>Practice, track, and manage your interview sessions</p>
       </header>
+
+      {error && <p role="alert" style={{ color: 'var(--error)' }}>{error}</p>}
 
       {/* 1. START PRACTICE */}
       <section className={styles.section} ref={startSectionRef} id="start-practice">
@@ -204,14 +216,32 @@ export default function Interviews() {
       {/* 2. UPCOMING INTERVIEWS */}
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}><Calendar size={20} /> Upcoming Interviews</h2>
-        <GlassCard className={styles.upcomingCard}>
+        {invitations.map((invitation) => (
+          <GlassCard key={invitation.id} className={styles.practiceCard} padding="lg">
+            <div className={styles.practiceLayout}>
+              <div className={styles.practiceInfo}>
+                <h3 className={styles.practiceTitle}>{invitation.job_title}</h3>
+                <p className={styles.practiceDesc}>
+                  This is your interview for the job, not practice. You can finish it once, it uses
+                  no practice credit, and the recruiter will see the result.
+                </p>
+              </div>
+              <div className={styles.practiceAction}>
+                <Button onClick={() => startInterview(invitation)} className={styles.startButton} disabled={isStarting}>
+                  {isStarting ? "Starting..." : "Start job interview"}
+                </Button>
+              </div>
+            </div>
+          </GlassCard>
+        ))}
+        {invitations.length === 0 && <GlassCard className={styles.upcomingCard}>
           <div className={styles.emptyState}>
             <Calendar className={styles.emptyIcon} size={40} />
             <p className={styles.emptyText}>
               No upcoming interviews yet. <br/> Recruiters will invite you here.
             </p>
           </div>
-        </GlassCard>
+        </GlassCard>}
       </section>
 
       {/* 3. RECENT SESSIONS */}
@@ -244,7 +274,7 @@ export default function Interviews() {
                 <tbody>
                   {interviews.map((item) => (
                     <tr key={item.id} className={styles.tr}>
-                      <td className={styles.td}>#{item.interview_number}</td>
+                      <td className={styles.td}>{item.type === "invited" ? item.role : `#${item.interview_number}`}</td>
                       <td className={styles.td}>{new Date(item.created_at).toLocaleDateString()}</td>
                       <td className={styles.td}>
                         <span className={`${styles.badge} ${item.type === 'invited' ? styles.badgeInvited : styles.badgePractice}`}>
@@ -268,7 +298,7 @@ export default function Interviews() {
                             View Report <ChevronRight size={14} style={{ display: 'inline' }} />
                           </button>
                         )}
-                        {item.status === 'abandoned' && (
+                        {item.status === 'abandoned' && item.type === 'practice' && (
                           <button 
                             className={styles.actionBtn} 
                             onClick={scrollToStart}

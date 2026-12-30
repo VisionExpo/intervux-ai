@@ -21,10 +21,10 @@ export default function RecruiterInterviewReportPage() {
             {data.candidate.email} · Finished {formatUtcDate(data.interview.completed_at)}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <StatCard label="Overall" value={data.interview.overall_score.toFixed(0)} change="Out of 100" />
-            <StatCard label="Technical" value={data.interview.technical_score.toFixed(0)} change="Out of 100" />
-            <StatCard label="Communication" value={data.interview.communication_score.toFixed(0)} change="Out of 100" />
-            <StatCard label="Problem solving" value={data.interview.problem_solving_score.toFixed(0)} change="Out of 100" />
+            <StatCard label="Overall" value={data.interview.overall_score.toFixed(0)} change="Out of 100" trend="none" />
+            <StatCard label="Technical" value={data.interview.technical_score.toFixed(0)} change="Out of 100" trend="none" />
+            <StatCard label="Communication" value={data.interview.communication_score.toFixed(0)} change="Out of 100" trend="none" />
+            <StatCard label="Problem solving" value={data.interview.problem_solving_score.toFixed(0)} change="Out of 100" trend="none" />
           </div>
           <SurfaceCard title="Questions and answers">
             {data.questions.length === 0 ? <p>No questions were recorded for this interview.</p> : (

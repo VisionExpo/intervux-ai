@@ -149,14 +149,15 @@ export default function InviteLandingPage() {
               <button 
                 onClick={accept}
                 disabled={accepting}
-                className="w-full py-4 bg-[var(--accent-ocean)] text-white rounded-2xl font-bold text-lg shadow-xl shadow-sky-500/20 transform transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                aria-busy={accepting}
+                className="w-full py-4 bg-[var(--accent-ocean)] text-white rounded-2xl font-bold text-lg shadow-xl shadow-sky-500/20 transform transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:hover:scale-100"
               >
-                {user ? "Accept invitation" : "Accept & create account"}
+                {accepting ? "Accepting..." : user ? "Accept invitation" : "Accept & create account"}
               </button>
               {acceptError && <p role="alert" className="text-center text-sm text-rose-400">{acceptError}</p>}
               <p className="text-center text-sm text-[var(--text-primary)]">
-                The recruiter for this role will see the scores, questions, and your answers from
-                every interview you finish after accepting.
+                This is a real interview for this job, not practice. The recruiter will see its
+                scores, questions, and your answers. Your practice interviews stay private.
               </p>
               {user ? null : (
                 <p className="text-center text-sm text-[var(--text-secondary)]">

@@ -16,6 +16,10 @@ export const API = {
     validate: (token: string) => `/api/candidate/invite/validate/${encodeURIComponent(token)}`,
     accept: "/api/candidate/invite/accept",
   },
+  invitations: {
+    list: "/api/candidate/invitations",
+    start: (id: string) => `/api/candidate/invitations/${encodeURIComponent(id)}/start`,
+  },
   auth: {
     login: "/api/auth/login",
     signup: "/api/candidate/signup",

@@ -432,19 +432,15 @@ def _build_transcript(answers: List[Dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-async def _share_with_recruiters(
+async def _report_to_recruiter(
     session: AsyncSession,
-    invited: List[Any],
+    invitation: Any,
     started_at: datetime,
     completed_at: datetime,
     averages: Dict[str, float],
     answers: List[Dict[str, Any]],
 ) -> None:
-    """Copy a finished interview to each invitation the account accepted.
-
-    Recruiter reports read these tables, and their access checks go through the
-    invitation's job post.
-    """
+    """Copy a finished direct interview to the tables recruiter reports read."""
     import uuid
 
     from backend.models.recruiter_dashboard_models import (
@@ -453,37 +449,36 @@ async def _share_with_recruiters(
         InterviewQuestion,
     )
 
-    for candidate in invited:
-        interview_id = str(uuid.uuid4())
+    interview_id = str(uuid.uuid4())
+    session.add(
+        Interview(
+            id=interview_id,
+            candidate_id=invitation.id,
+            role=invitation.role,
+            overall_score=averages["overall"],
+            technical_score=averages["technical"],
+            communication_score=averages["behavioral"],
+            problem_solving_score=averages["reasoning"],
+            started_at=started_at,
+            completed_at=completed_at,
+        )
+    )
+    await session.flush()
+    for number, answer in enumerate(answers, start=1):
         session.add(
-            Interview(
-                id=interview_id,
-                candidate_id=candidate.id,
-                role=candidate.role,
-                overall_score=averages["overall"],
-                technical_score=averages["technical"],
-                communication_score=averages["behavioral"],
-                problem_solving_score=averages["reasoning"],
-                started_at=started_at,
-                completed_at=completed_at,
+            InterviewQuestion(
+                # Reports order questions by id, so the number keeps the order asked.
+                id=f"{interview_id}-{number:03d}",
+                interview_id=interview_id,
+                question=answer.get("question") or "",
+                answer=answer.get("answer") or "",
+                # Question scores are 0-10; interview scores are 0-100.
+                score=_average_scores([answer])["overall"] / 10,
+                feedback=str((answer.get("evaluation") or {}).get("summary") or ""),
             )
         )
-        await session.flush()
-        for number, answer in enumerate(answers, start=1):
-            session.add(
-                InterviewQuestion(
-                    # Reports order questions by id, so the number keeps the order asked.
-                    id=f"{interview_id}-{number:03d}",
-                    interview_id=interview_id,
-                    question=answer.get("question") or "",
-                    answer=answer.get("answer") or "",
-                    # Question scores are 0-10; interview scores are 0-100.
-                    score=_average_scores([answer])["overall"] / 10,
-                    feedback=str((answer.get("evaluation") or {}).get("summary") or ""),
-                )
-            )
-        if candidate.status != CandidateStatus.CANCELLED.value:
-            candidate.status = CandidateStatus.COMPLETED.value
+    if invitation.status != CandidateStatus.CANCELLED.value:
+        invitation.status = CandidateStatus.COMPLETED.value
     await session.flush()
 
 
@@ -511,6 +506,7 @@ async def complete_mock_interview(
                     MockInterview.connection_generation,
                     MockInterview.claim_id,
                     MockInterview.created_at,
+                    MockInterview.invitation_id,
                 )
                 .where(MockInterview.session_id == session_id)
             )
@@ -592,38 +588,33 @@ async def complete_mock_interview(
                 )
                 return False
 
-            # Decrement credits ONLY upon successful completion
-            from backend.models.candidate_portal import CandidateProfile
-            result_profile = await session.execute(
-                select(CandidateProfile).filter(CandidateProfile.id == interview.candidate_id)
-            )
-            profile = result_profile.scalar_one_or_none()
-            if profile:
-                if profile.mock_interviews_remaining > 0:
-                    profile.mock_interviews_remaining -= 1
-                    logger.info(f"Deducted 1 credit from user_id={profile.user_id}. Remaining: {profile.mock_interviews_remaining}")
-                else:
-                    logger.warning(f"User {profile.user_id} completed interview but has 0 credits?")
-
-            # Accounts without an accepted invitation stop here and stay private.
-            from backend.models.recruiter_dashboard_models import Candidate
-            invited = (
-                await session.execute(
-                    select(Candidate).where(
-                        Candidate.candidate_profile_id == interview.candidate_id
-                    )
+            if interview.invitation_id is None:
+                # A practice mock uses one credit, ONLY upon successful completion,
+                # and its result stays private to the candidate.
+                from backend.models.candidate_portal import CandidateProfile
+                result_profile = await session.execute(
+                    select(CandidateProfile).filter(CandidateProfile.id == interview.candidate_id)
                 )
-            ).scalars().all()
-            if invited:
-                # A savepoint, so a failed copy cannot lose the candidate's own result.
+                profile = result_profile.scalar_one_or_none()
+                if profile:
+                    if profile.mock_interviews_remaining > 0:
+                        profile.mock_interviews_remaining -= 1
+                        logger.info(f"Deducted 1 credit from user_id={profile.user_id}. Remaining: {profile.mock_interviews_remaining}")
+                    else:
+                        logger.warning(f"User {profile.user_id} completed interview but has 0 credits?")
+            else:
+                from backend.models.recruiter_dashboard_models import Candidate
+
+                invitation = await session.get(Candidate, interview.invitation_id)
+                # A savepoint, so a failed copy cannot lose the interview itself.
                 try:
                     async with session.begin_nested():
-                        await _share_with_recruiters(
-                            session, invited, interview.created_at, now, avg, answers
+                        await _report_to_recruiter(
+                            session, invitation, interview.created_at, now, avg, answers
                         )
                 except Exception:
                     logger.exception(
-                        "Could not share the interview with recruiters for session_id=%s", session_id
+                        "Could not report the interview to the recruiter for session_id=%s", session_id
                     )
 
             # Redis and SQL cannot share a transaction. Recheck ownership as

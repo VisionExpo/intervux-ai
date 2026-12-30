@@ -73,8 +73,7 @@ class Candidate(Base):
     resume_url = Column(String, nullable=True)
     status = Column(String, nullable=False, default=CandidateStatus.INVITED.value)
     job_post_id = Column(String, ForeignKey("job_posts.id"), nullable=True)
-    # The account that accepted this invitation. Set only through the invite
-    # token; it decides which interviews the job post's recruiter may see.
+    # The account that accepted this invitation, and so may take its interview.
     candidate_profile_id = Column(
         Integer, ForeignKey("candidate_profiles.id"), nullable=True, index=True
     )

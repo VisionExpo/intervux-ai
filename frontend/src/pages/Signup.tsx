@@ -62,7 +62,7 @@ export default function Signup() {
       }
 
       await login(email, password);
-      navigate("/candidate", { replace: true });
+      navigate(inviteState?.inviteToken ? "/interviews" : "/candidate", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Signup failed");
     } finally {

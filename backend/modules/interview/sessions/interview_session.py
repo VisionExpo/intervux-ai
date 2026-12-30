@@ -24,7 +24,8 @@ from backend.core.logging.logger import get_logger
 from backend.utils.metrics import metrics
 from backend.services.redis_manager import redis_client
 from backend.infrastructure.database.database import AsyncSessionLocal
-from backend.models.candidate_portal import CandidateProfile
+from backend.models.candidate_portal import CandidateProfile, MockInterview
+from backend.models.recruiter_dashboard_models import Candidate, JobPost
 import base64
 import binascii
 from backend.core.security.upload_validation import (
@@ -573,6 +574,7 @@ class InterviewSession:
 
         # Cost-safety guard: if profile resume is already parsed, reuse it.
         cached_profile = await self._load_profile_resume_data()
+        self.session_policy["job_skills"] = await self._load_job_skills()
         if cached_profile is not None:
             logger.info("Using cached profile resume data; skipping duplicate resume parsing.")
             try:
@@ -633,6 +635,23 @@ class InterviewSession:
         except UploadRejected as exc:
             return str(exc)
         return None
+
+    async def _load_job_skills(self) -> list:
+        """Skills of the job this interview is for; empty for a practice mock."""
+        if not self.mock_interview_session_id:
+            return []
+        try:
+            async with AsyncSessionLocal() as db:
+                skills = await db.scalar(
+                    select(JobPost.required_skills)
+                    .join(Candidate, Candidate.job_post_id == JobPost.id)
+                    .join(MockInterview, MockInterview.invitation_id == Candidate.id)
+                    .where(MockInterview.session_id == self.mock_interview_session_id)
+                )
+                return skills or []
+        except Exception:
+            logger.exception("Failed to load the job's skills; using the resume instead")
+            return []
 
     async def _load_profile_resume_data(self) -> Optional[Dict[str, Any]]:
         """

@@ -70,18 +70,25 @@ PostgreSQL has the final say on ownership. State saves and socket messages run w
 the interview's row is locked, so a replaced connection cannot write after the new
 one takes over.
 
-**Recruiter views use different tables.** Recruiter reports read `interviews` and
-`interview_questions`, not `mock_interviews`. When a candidate opens a recruiter's
-invite link and signs up or accepts it, `candidates.candidate_profile_id` records
-which account accepted. From then on, `complete_mock_interview` also copies that
-account's finished interviews to the recruiter tables, in the same transaction.
+**Practice and direct interviews.** Both run through the same live interview and
+both are rows in `mock_interviews`. `invitation_id` tells them apart:
 
-- An account without an accepted invitation is never copied.
-- Interviews finished before accepting stay private.
-- Access goes through the invitation's job post, so only the recruiter who owns it
-  and admins can read the copy.
-- If the copy fails, the candidate's own result is still saved and the error is
-  logged.
+| | Practice mock | Direct interview |
+|---|---|---|
+| `invitation_id` | Empty | The recruiter's invitation (`candidates.id`) |
+| Started by | `POST /api/candidate/mock-interview/start` | `POST /api/candidate/invitations/{id}/start` |
+| Uses one of the free credits | Yes, when finished | No |
+| How many | As many as there are credits | One finished interview per invitation. A lost connection can be restarted. |
+| Topics come from | The resume | The job post's required skills, or the resume if none of them is a known topic |
+| Who sees the result | The candidate | The candidate, the recruiter who owns the job post, and admins |
+
+An account may start an invitation's interview once it has accepted the invite link,
+which sets `candidates.candidate_profile_id`.
+
+**Recruiter views use different tables.** Recruiter reports read `interviews` and
+`interview_questions`. When a direct interview finishes, `complete_mock_interview`
+copies it there in the same transaction. If the copy fails, the interview itself is
+still saved and the error is logged.
 
 ## Code the live interview does not use
 

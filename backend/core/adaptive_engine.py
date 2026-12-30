@@ -69,6 +69,11 @@ def _match_topic(skill: str) -> str | None:
     return None
 
 
+def covered_skills(skills: List[Any]) -> List[str]:
+    """Return the skills that map to a topic the interviewer can ask about."""
+    return [skill for skill in skills if isinstance(skill, str) and _match_topic(skill)]
+
+
 def build_skill_map(profile: Dict[str, Any]) -> Dict[str, int]:
     skill_map: Dict[str, int] = {}
     skills = profile.get("skills", [])

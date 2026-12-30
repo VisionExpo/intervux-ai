@@ -40,6 +40,7 @@ from backend.modules.candidate.schemas import (
     CandidateSignup,
     InviteAccept,
     InviteDetails,
+    OpenInvitation,
     CandidateProfileResponse,
     CandidateProfileUpdate,
     ResumeUploadResponse,
@@ -51,6 +52,8 @@ from backend.modules.candidate.schemas import (
 from backend.modules.candidate.services.invitations import (
     accept_invitation,
     get_open_invitation,
+    list_open_interviews,
+    start_direct_interview,
 )
 from backend.modules.candidate.services.profile_scoring import (
     RESUME_RATE_LIMIT_MAX_ATTEMPTS,
@@ -177,6 +180,46 @@ async def accept_invite(
         await accept_invitation(db, invited.id, profile.id)
         await db.commit()
         return {"message": "Invitation accepted"}
+
+
+@router.get("/invitations", response_model=List[OpenInvitation])
+async def get_open_invitations(current_user: TokenData = Depends(get_current_user)):
+    """Accepted invitations whose interview the candidate can take now."""
+    if current_user.role != Role.CANDIDATE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only candidates can access this endpoint")
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(CandidateProfile).filter(CandidateProfile.user_id == current_user.user_id))
+        profile = res.scalar_one_or_none()
+        if not profile:
+            return []
+        return [
+            OpenInvitation(id=invitation.id, job_title=title)
+            for invitation, title in await list_open_interviews(db, profile.id)
+        ]
+
+
+@router.post("/invitations/{invitation_id}/start", response_model=MockInterviewStartResponse)
+async def start_invited_interview(
+    invitation_id: str, current_user: TokenData = Depends(get_current_user)
+):
+    """Start the direct interview for an invitation. It uses no practice credit."""
+    if current_user.role != Role.CANDIDATE:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only candidates can access this endpoint")
+
+    async with AsyncSessionLocal() as db:
+        res = await db.execute(select(CandidateProfile).filter(CandidateProfile.user_id == current_user.user_id))
+        profile = res.scalar_one_or_none()
+        if not profile:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+
+        interview = await start_direct_interview(db, invitation_id, profile.id)
+        await db.commit()
+        return MockInterviewStartResponse(
+            session_id=interview.session_id,
+            message="Interview started. Connect to WebSocket for the interview.",
+            mock_interview_id=interview.id,
+        )
 
 
 # =========================================================
@@ -384,7 +427,8 @@ async def start_mock_interview(current_user: TokenData = Depends(get_current_use
             )
 
         count_res = await db.execute(select(func.count(MockInterview.id)).filter(
-            MockInterview.candidate_id == profile.id
+            MockInterview.candidate_id == profile.id,
+            MockInterview.invitation_id.is_(None),
         ))
         existing_count = count_res.scalar()
 
@@ -422,10 +466,12 @@ async def get_mock_interview_history(current_user: TokenData = Depends(get_curre
         if not profile:
             return []
 
-        i_res = await db.execute(select(MockInterview)
+        from backend.models.recruiter_dashboard_models import Candidate as RecruiterCandidate
+        i_res = await db.execute(select(MockInterview, RecruiterCandidate.role)
+            .outerjoin(RecruiterCandidate, RecruiterCandidate.id == MockInterview.invitation_id)
             .filter(MockInterview.candidate_id == profile.id)
             .order_by(MockInterview.created_at.desc()))
-        interviews = i_res.scalars().all()
+        interviews = i_res.all()
 
         return [
             MockInterviewResponse(
@@ -437,10 +483,12 @@ async def get_mock_interview_history(current_user: TokenData = Depends(get_curre
                 reasoning_score=i.reasoning_score,
                 status=i.status,
                 interview_number=i.interview_number,
+                type="invited" if i.invitation_id else "practice",
+                role=role,
                 created_at=i.created_at,
                 completed_at=i.completed_at,
             )
-            for i in interviews
+            for i, role in interviews
         ]
 
 
@@ -477,6 +525,7 @@ async def get_mock_interview(
             reasoning_score=interview.reasoning_score,
             status=interview.status,
             interview_number=interview.interview_number,
+            type="invited" if interview.invitation_id else "practice",
             created_at=interview.created_at,
             completed_at=interview.completed_at,
         )
@@ -557,6 +606,7 @@ async def get_candidate_dashboard(current_user: TokenData = Depends(get_current_
         i_res = await db.execute(select(MockInterview)
             .filter(
                 MockInterview.candidate_id == profile.id,
+                MockInterview.invitation_id.is_(None),
                 MockInterview.status == "completed",
             )
             .order_by(MockInterview.completed_at.desc()))
@@ -578,6 +628,7 @@ async def get_candidate_dashboard(current_user: TokenData = Depends(get_current_
         ci_res = await db.execute(select(MockInterview)
             .filter(
                 MockInterview.candidate_id == profile.id,
+                MockInterview.invitation_id.is_(None),
                 MockInterview.status == "completed",
                 MockInterview.score.isnot(None),
             ))

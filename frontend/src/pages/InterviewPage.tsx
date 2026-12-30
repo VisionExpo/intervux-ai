@@ -8,7 +8,7 @@ import { Button } from "../components/ui/Button/Button";
 import { CheckCircle2, ChevronRight, Play, LayoutDashboard } from "lucide-react";
 import styles from "./InterviewOverlay.module.css";
 import { authFetch } from "../hooks/authFetch";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { QuestionCardAdapter } from "../dashboard/adapters/QuestionCardAdapter";
 import { TimelineAdapter } from "../dashboard/adapters/TimelineAdapter";
 import { CandidateMonitorAdapter } from "../dashboard/adapters/CandidateMonitorAdapter";
@@ -250,6 +250,7 @@ function InterviewOverlay({ finalReport }: { finalReport: any }) {
   const [timeLeft, setTimeLeft] = useState(10);
   const [isPaused, setIsPaused] = useState(false);
   const [isStartingAnother, setIsStartingAnother] = useState(false);
+  const isDirectInterview = new URLSearchParams(useLocation().search).get("type") === "invited";
 
   useEffect(() => {
     if (isPaused || timeLeft <= 0) return;
@@ -314,14 +315,16 @@ function InterviewOverlay({ finalReport }: { finalReport: any }) {
             View Full Report <ChevronRight size={18} />
           </Button>
           
-          <Button 
-            variant="secondary" 
-            onClick={handleStartAnother}
-            disabled={isStartingAnother}
-            fullWidth
-          >
-            {isStartingAnother ? "Preparing..." : <><Play size={16} /> Start Another</>}
-          </Button>
+          {!isDirectInterview && (
+            <Button 
+              variant="secondary" 
+              onClick={handleStartAnother}
+              disabled={isStartingAnother}
+              fullWidth
+            >
+              {isStartingAnother ? "Preparing..." : <><Play size={16} /> Start Another</>}
+            </Button>
+          )}
 
           <Button 
             variant="secondary" 
