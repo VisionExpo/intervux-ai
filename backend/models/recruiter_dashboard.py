@@ -66,6 +66,9 @@ class Candidate(BaseModel):
     job_post_id: Optional[str] = None
     interview_link: Optional[str] = None
     interview_link_expires_at: Optional[datetime] = None
+    # Latest finished interview, if there is one.
+    interview_id: Optional[str] = None
+    score: Optional[float] = None
 
 
 class CandidateCreate(BaseModel):
@@ -86,6 +89,10 @@ class InterviewSummary(BaseModel):
     problem_solving_score: float
     started_at: datetime
     completed_at: datetime
+
+
+class InterviewListItem(InterviewSummary):
+    candidate_name: str
 
 
 class QuestionBreakdown(BaseModel):

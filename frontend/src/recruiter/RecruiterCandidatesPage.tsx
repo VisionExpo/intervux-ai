@@ -1,29 +1,39 @@
-import { motion } from "framer-motion";
-import { Users } from "lucide-react";
-import { SurfaceCard } from "../components/ui/SurfaceCard";
+import { Link } from "react-router-dom";
+import { DataTable } from "../components/ui/DataTable/DataTable";
+import { API } from "../config/api";
+import { useApi } from "../hooks/useApi";
 import { usePageMeta } from "../hooks/usePageMeta";
+import type { RecruiterCandidate } from "../types/api";
+import { RecruiterPage } from "./RecruiterPage";
 
 export default function RecruiterCandidatesPage() {
-  usePageMeta(
-    "Candidates | Intervux AI",
-    "Candidate roster and shortlist workspace for recruiter teams."
-  );
+  usePageMeta("Candidates | Intervux AI", "Candidates invited to your job posts and their latest interview.");
+  const { data, loading, error } = useApi<RecruiterCandidate[]>(`${API.recruiter.candidates}?limit=100`);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
-      <section className="bg-[var(--surface-glass-heavy)] rounded-[var(--radius-lg)] p-8 border border-[var(--border-glass)] shadow-[var(--shadow-sm)]">
-        <p className="text-sm text-[var(--text-secondary)]">Recruiter Workspace</p>
-        <h1 className="mt-1 font-heading text-3xl font-bold text-[var(--text-primary)] tracking-tight leading-tight">
-          Candidate roster
-        </h1>
-      </section>
-
-      <SurfaceCard title="Candidate management" subtitle="This route is now active and ready for candidate list integration.">
-        <p className="m-0 text-[15px] text-[var(--text-secondary)] flex items-center gap-2">
-          <Users size={16} />
-          This screen is live to prevent dead navigation. We can now connect it to recruiter candidate APIs.
-        </p>
-      </SurfaceCard>
-    </motion.div>
+    <RecruiterPage title="Candidate roster" loading={loading} error={error}>
+      <DataTable<RecruiterCandidate>
+        title="Candidates"
+        subtitle="People invited to your job posts, newest first (up to 100)"
+        emptyText="No candidates have been invited yet."
+        data={data ?? []}
+        rowKey={(row) => row.id}
+        columns={[
+          { key: "name", label: "Candidate", sortable: true },
+          { key: "email", label: "Email", sortable: true },
+          { key: "role", label: "Role", sortable: true },
+          { key: "status", label: "Status", sortable: true },
+          { key: "score", label: "Latest score", sortable: true, render: (row) => row.score?.toFixed(0) ?? "-" },
+          {
+            key: "report",
+            label: "Report",
+            render: (row) =>
+              row.interview_id
+                ? <Link to={`/recruiter/interviews/${row.interview_id}`} className="text-[var(--accent-ocean)] font-bold hover:underline">View report</Link>
+                : "No interview yet",
+          },
+        ]}
+      />
+    </RecruiterPage>
   );
 }

@@ -36,11 +36,14 @@ class CandidateProfile(Base):
 
 
 class MockInterview(Base):
-    """AI mock interview record."""
+    """A live AI interview: a practice mock, or a direct interview for an invitation."""
     __tablename__ = "mock_interviews"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     candidate_id = Column(Integer, ForeignKey("candidate_profiles.id"), nullable=False)
+    # NULL: free practice, private to the candidate. Set: the direct interview for
+    # this recruiter invitation, whose result goes to the recruiter.
+    invitation_id = Column(String, ForeignKey("candidates.id"), nullable=True, index=True)
     session_id = Column(String, nullable=False)
     score = Column(Float, nullable=True)
     technical_score = Column(Float, nullable=True)
@@ -71,3 +74,6 @@ class Notification(Base):
     is_read = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)
 
+
+# Registers the candidates table that MockInterview.invitation_id refers to.
+from backend.models import recruiter_dashboard_models  # noqa: E402,F401

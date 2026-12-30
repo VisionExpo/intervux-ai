@@ -70,10 +70,25 @@ PostgreSQL has the final say on ownership. State saves and socket messages run w
 the interview's row is locked, so a replaced connection cannot write after the new
 one takes over.
 
+**Practice and direct interviews.** Both run through the same live interview and
+both are rows in `mock_interviews`. `invitation_id` tells them apart:
+
+| | Practice mock | Direct interview |
+|---|---|---|
+| `invitation_id` | Empty | The recruiter's invitation (`candidates.id`) |
+| Started by | `POST /api/candidate/mock-interview/start` | `POST /api/candidate/invitations/{id}/start` |
+| Uses one of the free credits | Yes, when finished | No |
+| How many | As many as there are credits | One finished interview per invitation. A lost connection can be restarted. |
+| Topics come from | The resume | The job post's required skills, or the resume if none of them is a known topic |
+| Who sees the result | The candidate | The candidate, the recruiter who owns the job post, and admins |
+
+An account may start an invitation's interview once it has accepted the invite link,
+which sets `candidates.candidate_profile_id`.
+
 **Recruiter views use different tables.** Recruiter reports read `interviews` and
-related tables, not `mock_interviews`. No application code copies results between
-them. Only [`seed_dashboard.py`](../backend/scripts/seed_dashboard.py) writes to
-`interviews`.
+`interview_questions`. When a direct interview finishes, `complete_mock_interview`
+copies it there in the same transaction. If the copy fails, the interview is not
+marked as finished, and the candidate can take it again.
 
 ## Code the live interview does not use
 

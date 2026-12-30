@@ -15,12 +15,13 @@ logger = get_logger(__name__)
 REQUIRED_TABLES = ["users", "candidates", "job_posts", "candidate_profiles", "mock_interviews"]
 SCHEMA_SIGNATURE = {
     "users": ["id", "email", "password_hash", "name", "role", "is_active", "created_at"],
-    "candidates": ["id", "name", "email", "role", "status", "job_post_id"],
+    "candidates": ["id", "name", "email", "role", "status", "job_post_id", "candidate_profile_id"],
     "job_posts": ["id", "title", "experience_level", "status", "ai_interview_enabled"],
     "candidate_profiles": ["id", "user_id", "name", "skills", "experience_years"],
     "mock_interviews": [
         "id", "candidate_id", "session_id", "status", "connection_state",
         "connection_generation", "claim_id", "claim_lease_until",
+        "invitation_id",
     ]
 }
 

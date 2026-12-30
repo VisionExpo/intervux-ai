@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from backend.core.adaptive_engine import (
     build_skill_coverage_engine,
     build_skill_map,
+    covered_skills,
     generate_initial_question,
     next_question as build_next_question,
     update_topic_scores,
@@ -116,8 +117,12 @@ class InterviewEngine:
         logger.info("Generating first question")
         question_start = time.time()
         state.target_question_count = int(session_policy.get("question_count", 2))
-        state.skill_map = build_skill_map(state.profile.model_dump())
-        state.skill_coverage = build_skill_coverage_engine(state.profile.model_dump())
+        # A direct interview asks about the job's skills, where the question
+        # catalogue covers them; practice asks about the resume's.
+        job_skills = covered_skills(session_policy.get("job_skills") or [])
+        question_profile = {"skills": job_skills} if job_skills else state.profile.model_dump()
+        state.skill_map = build_skill_map(question_profile)
+        state.skill_coverage = build_skill_coverage_engine(question_profile)
         state.topic_scores = {}
         state.difficulty_engine = DifficultyCalibrationEngine(
             start_level=self.difficulty_start_level

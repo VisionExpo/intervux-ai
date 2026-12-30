@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Briefcase, CheckCircle2, Rocket, ShieldCheck, Sparkles } from "lucide-react";
+import { API } from "../config/api";
 import { authFetch } from "../hooks/authFetch";
+import { useAuth } from "../hooks/useAuth";
 import { SurfaceCard } from "../components/ui/SurfaceCard";
 
 interface InviteData {
@@ -23,11 +25,35 @@ export default function InviteLandingPage() {
   const [data, setData] = useState<InviteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+  const { user } = useAuth();
+
+  const accept = async () => {
+    if (!user) {
+      navigate("/signup", { state: { inviteToken: token, name: data?.candidate.name } });
+      return;
+    }
+    setAccepting(true);
+    setAcceptError(null);
+    try {
+      await authFetch(API.invite.accept, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      navigate("/interviews");
+    } catch (err) {
+      setAcceptError(err instanceof Error ? err.message : "Could not accept the invitation");
+    } finally {
+      setAccepting(false);
+    }
+  };
 
   useEffect(() => {
     async function validate() {
       try {
-        const json = await authFetch<InviteData>(`/api/candidate/invite/validate/${token}`);
+        const json = await authFetch<InviteData>(API.invite.validate(token ?? ""));
         setData(json);
       } catch (err: any) {
         setError(err.message);
@@ -88,14 +114,14 @@ export default function InviteLandingPage() {
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-ocean-glow)] text-[var(--accent-ocean)] text-xs font-bold border border-sky-500/30 mb-6">
               <Sparkles size={14} />
-              EXPIRED EXCLUSIVE INVITE
+              INTERVIEW INVITATION
             </div>
 
             <h1 className="text-4xl font-bold text-[var(--text-primary)] mb-2 tracking-tight">
               Welcome, {data?.candidate.name}
             </h1>
             <p className="text-xl text-[var(--text-secondary)] mb-8">
-              You've been invited to interview for <span className="text-[var(--text-primary)] font-semibold">{data?.job?.title}</span>
+              You've been invited to interview for <span className="text-[var(--text-primary)] font-semibold">{data?.job?.title ?? data?.candidate.role}</span>
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10 text-left">
@@ -105,7 +131,7 @@ export default function InviteLandingPage() {
                   <span className="font-semibold text-sm">Role Details</span>
                 </div>
                 <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {data?.job?.description || "High-priority engineering role focusing on AI scalability."}
+                  {data?.job?.description || "No description provided."}
                 </p>
               </div>
               <div className="bg-[var(--surface-glass-light)] p-5 rounded-2xl border border-[var(--border-glass)] shadow-inner">
@@ -121,11 +147,23 @@ export default function InviteLandingPage() {
 
             <div className="flex flex-col gap-4">
               <button 
-                onClick={() => navigate("/signup", { state: { inviteToken: token, email: data?.candidate.name } })}
-                className="w-full py-4 bg-[var(--accent-ocean)] text-white rounded-2xl font-bold text-lg shadow-xl shadow-sky-500/20 transform transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                onClick={accept}
+                disabled={accepting}
+                aria-busy={accepting}
+                className="w-full py-4 bg-[var(--accent-ocean)] text-white rounded-2xl font-bold text-lg shadow-xl shadow-sky-500/20 transform transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:hover:scale-100"
               >
-                Accept & Start Interview
+                {accepting ? "Accepting..." : user ? "Accept invitation" : "Accept & create account"}
               </button>
+              {acceptError && <p role="alert" className="text-center text-sm text-rose-400">{acceptError}</p>}
+              <p className="text-center text-sm text-[var(--text-primary)]">
+                This is a real interview for this job, not practice. The recruiter will see its
+                scores, questions, and your answers. Your practice interviews stay private.
+              </p>
+              {user ? null : (
+                <p className="text-center text-sm text-[var(--text-secondary)]">
+                  Already have an account? <Link to="/login" className="underline">Sign in</Link>, then open this link again.
+                </p>
+              )}
               <p className="text-center text-xs text-[var(--text-secondary)]">
                 By continuing, you agree to Intervux AI's Terms of Service and Privacy Policy.
               </p>

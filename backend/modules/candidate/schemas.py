@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel
 
@@ -9,6 +9,31 @@ class CandidateSignup(BaseModel):
     password: str
     name: str
     invite_token: Optional[str] = None
+
+
+class InviteAccept(BaseModel):
+    token: str
+
+
+class InvitedCandidate(BaseModel):
+    name: str
+    role: str
+
+
+class InvitedJob(BaseModel):
+    title: str
+    description: str
+
+
+class InviteDetails(BaseModel):
+    candidate: InvitedCandidate
+    job: Optional[InvitedJob] = None
+    status: str
+
+
+class OpenInvitation(BaseModel):
+    id: str
+    job_title: str
 
 
 class CandidateProfileResponse(BaseModel):
@@ -54,6 +79,8 @@ class MockInterviewResponse(BaseModel):
     reasoning_score: Optional[float] = None
     status: str
     interview_number: int
+    type: Literal["practice", "invited"] = "practice"
+    role: Optional[str] = None  # what a direct interview was for
     created_at: datetime
     completed_at: Optional[datetime] = None
 

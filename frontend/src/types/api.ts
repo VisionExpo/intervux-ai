@@ -33,6 +33,41 @@ export interface CandidateDashboardData {
   checklist?: { task: string; done: boolean }[];
 }
 
+export interface RecruiterCandidate {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  /** Latest finished interview; null until there is one. */
+  interview_id: string | null;
+  score: number | null;
+}
+
+/** Scores are 0-100. */
+export interface RecruiterInterview {
+  id: string;
+  candidate_id: string;
+  role: string;
+  overall_score: number;
+  technical_score: number;
+  communication_score: number;
+  problem_solving_score: number;
+  started_at: string;
+  completed_at: string;
+}
+
+export interface RecruiterInterviewListItem extends RecruiterInterview {
+  candidate_name: string;
+}
+
+export interface RecruiterInterviewReport {
+  candidate: { id: string; name: string; email: string; role: string };
+  interview: RecruiterInterview;
+  /** Question scores are 0-10. */
+  questions: { id: string; question: string; answer: string; score: number; feedback: string }[];
+}
+
 export interface RecruiterDashboardData {
   stats: {
     openRoles: string;
@@ -41,13 +76,7 @@ export interface RecruiterDashboardData {
     alignmentScore: string;
   };
   pipeline: { stage: string; count: number }[];
-  candidates: {
-    id: string;
-    name: string;
-    role: string;
-    status: string;
-    score?: number;
-  }[];
+  candidates: RecruiterCandidate[];
   activity_stream: string[];
 }
 

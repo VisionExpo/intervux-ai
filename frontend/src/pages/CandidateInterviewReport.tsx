@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { 
   History, 
@@ -118,6 +118,7 @@ function deriveStrengthsWeaknesses(
 
 export default function CandidateInterviewReport() {
   const navigate = useNavigate();
+  const { sessionId } = useParams<{ sessionId?: string }>();
   const [report, setReport] = useState<ReportData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -136,7 +137,9 @@ export default function CandidateInterviewReport() {
         }
 
         const interviews = await authFetch<InterviewRecord[]>("/api/candidate/mock-interview/history");
-        completedInterview = interviews.find((i) => i.status === "completed" && i.score !== null);
+        completedInterview = interviews.find(
+          (i) => i.status === "completed" && i.score !== null && (!sessionId || i.session_id === sessionId)
+        );
 
         if (!completedInterview) {
           setError("No completed interview record found. Completion might be in progress.");
@@ -162,7 +165,7 @@ export default function CandidateInterviewReport() {
     };
 
     fetchLatestReport();
-  }, []);
+  }, [sessionId]);
 
   if (isLoading) {
     return (

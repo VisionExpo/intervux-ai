@@ -30,9 +30,12 @@ what is still open.
 | Recruiter | Manage job posts, invite candidates, and view interview reports, comparisons, and a decision summary. Access is limited to job posts the recruiter owns. |
 | Admin | View the evaluation dashboard, log and compare model experiments, and see system metrics. |
 
-The recruiter pages do not show candidates' mock interviews. They read a separate
-set of tables, which only the
-[demo data script](backend/scripts/seed_dashboard.py) fills today. See
+The free mock interviews are practice, and only the candidate sees them. A recruiter's
+invite link leads to a direct interview for that job, whose result goes to the
+recruiter. Job posts, invitations, and invite links can
+only be created through the [API](http://localhost:8000/docs) for now. The API
+returns a link such as `/invite/<token>`; send it to the candidate as
+`http://localhost:5173/#/invite/<token>`. See
 [Architecture](docs/ARCHITECTURE.md#where-the-data-ends-up).
 
 ## Quickstart with Docker

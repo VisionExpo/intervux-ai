@@ -7,6 +7,7 @@ from enum import Enum
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, JSON
 
 from backend.infrastructure.database.database import Base
+from backend.models import candidate_portal  # noqa: F401  (registers candidate_profiles for the foreign key)
 
 
 class ExperienceLevel(str, Enum):
@@ -72,6 +73,10 @@ class Candidate(Base):
     resume_url = Column(String, nullable=True)
     status = Column(String, nullable=False, default=CandidateStatus.INVITED.value)
     job_post_id = Column(String, ForeignKey("job_posts.id"), nullable=True)
+    # The account that accepted this invitation, and so may take its interview.
+    candidate_profile_id = Column(
+        Integer, ForeignKey("candidate_profiles.id"), nullable=True, index=True
+    )
     interview_link = Column(String, nullable=True)
     interview_link_expires_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False)

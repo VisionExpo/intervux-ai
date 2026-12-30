@@ -7,6 +7,7 @@ from backend.models.recruiter_dashboard import (
     CandidateComparisonRow,
     CandidateCreate,
     CandidateInterviewReport,
+    InterviewListItem,
     JobPost,
     JobPostCreate,
     JobPostUpdate,
@@ -25,6 +26,7 @@ from backend.services.recruiter_dashboard_store import (
     get_skill_analytics,
     invite_candidate,
     list_candidates,
+    list_interviews,
     list_job_posts,
     update_candidate_status,
     update_job_post,
@@ -38,45 +40,38 @@ async def get_recruiter_dashboard(
     db: Session = Depends(get_db),
 ):
     """Aggregate recruiter dashboard data."""
-    # This is a complex query to get stats
-    from backend.models.recruiter_dashboard_models import JobPost as JobPostModel, Candidate as CandidateModel, Interview as InterviewModel, JobPostStatus, CandidateStatus
-    from sqlalchemy import func
+    from backend.models.recruiter_dashboard_models import JobPost as JobPostModel, Candidate as CandidateModel, JobPostStatus, CandidateStatus
+    from sqlalchemy import func, select
 
-    # Jobs count
-    jobs_count = db.query(func.count(JobPostModel.id)).filter(
-        JobPostModel.status == JobPostStatus.ACTIVE.value,
-        JobPostModel.recruiter_id == user.user_id,
-    ).scalar()
-    
-    # Candidates count
-    candidates_count = db.query(CandidateModel).join(
-        JobPostModel, CandidateModel.job_post_id == JobPostModel.id
-    ).filter(JobPostModel.recruiter_id == user.user_id).count()
-
-    # Pipeline stats
-    pipeline_stats = []
-    for status in [CandidateStatus.INVITED, CandidateStatus.IN_PROGRESS, CandidateStatus.COMPLETED]:
-        count = db.query(CandidateModel).join(
-            JobPostModel, CandidateModel.job_post_id == JobPostModel.id
-        ).filter(
+    jobs_count = await db.scalar(
+        select(func.count(JobPostModel.id)).where(
+            JobPostModel.status == JobPostStatus.ACTIVE.value,
             JobPostModel.recruiter_id == user.user_id,
-            CandidateModel.status == status.value,
-        ).count()
-        pipeline_stats.append({"stage": status.value.capitalize(), "count": str(count)})
+        )
+    )
+
+    status_rows = await db.execute(
+        select(CandidateModel.status, func.count(CandidateModel.id))
+        .join(JobPostModel, CandidateModel.job_post_id == JobPostModel.id)
+        .where(JobPostModel.recruiter_id == user.user_id)
+        .group_by(CandidateModel.status)
+    )
+    counts = {row[0]: row[1] for row in status_rows}
+    candidates_count = sum(counts.values())
+    pipeline_stats = [
+        {"stage": status.value.replace("_", " ").capitalize(), "count": str(counts.get(status.value, 0))}
+        for status in [CandidateStatus.INVITED, CandidateStatus.SCHEDULED, CandidateStatus.IN_PROGRESS, CandidateStatus.COMPLETED]
+    ]
 
     # Recent candidates
     candidates_list = await list_candidates(db, limit=5, recruiter_id=user.user_id)
     
-    # Activity stream (mock for now as there is no activity table, but pulling from latest completions)
-    recent_interviews = db.query(InterviewModel).join(
-        CandidateModel, CandidateModel.id == InterviewModel.candidate_id
-    ).join(JobPostModel, CandidateModel.job_post_id == JobPostModel.id).filter(
-        JobPostModel.recruiter_id == user.user_id
-    ).order_by(InterviewModel.completed_at.desc()).limit(5).all()
-    activity = []
-    for interview in recent_interviews:
-        if interview.completed_at:
-            activity.append(f"Interview for {interview.role} completed with score {interview.overall_score or 0:.0f}")
+    # There is no activity table, so the stream is the latest finished interviews.
+    recent_interviews = await list_interviews(db, limit=5, recruiter_id=user.user_id)
+    activity = [
+        f"{interview.candidate_name} finished the {interview.role} interview with a score of {interview.overall_score:.0f}"
+        for interview in recent_interviews
+    ]
 
     return {
         "candidates": candidates_list,
@@ -103,6 +98,20 @@ async def get_candidates(
 ):
     return await list_candidates(
         db, page=page, limit=limit, role=role, search=search,
+        recruiter_id=user.user_id if user.role != "admin" else None,
+    )
+
+
+@router.get("/interviews", response_model=list[InterviewListItem])
+async def get_interviews(
+    user=Depends(require_recruiter),
+    page: int = 1,
+    limit: int = 20,
+    db: Session = Depends(get_db),
+):
+    """Finished interviews of the recruiter's invited candidates."""
+    return await list_interviews(
+        db, page=page, limit=limit,
         recruiter_id=user.user_id if user.role != "admin" else None,
     )
 

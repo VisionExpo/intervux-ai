@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, type ReactNode } from "react";
-import { HashRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "./hooks/useAuth";
 import { EnterpriseAppLayout } from "./layouts/EnterpriseAppLayout";
@@ -18,6 +18,7 @@ const CandidateIntelligencePage = lazy(() => import("./dashboard/CandidateIntell
 const RecruiterOperationsPage = lazy(() => import("./dashboard/RecruiterOperationsPage"));
 const RecruiterCandidatesPage = lazy(() => import("./recruiter/RecruiterCandidatesPage"));
 const RecruiterInterviewsPage = lazy(() => import("./recruiter/RecruiterInterviewsPage"));
+const RecruiterInterviewReportPage = lazy(() => import("./recruiter/RecruiterInterviewReportPage"));
 const AdminCommandCenterPage = lazy(() => import("./admin/AdminCommandCenterPage"));
 const AdminAuditLogsPage = lazy(() => import("./admin/AdminAuditLogsPage"));
 const AdminExperimentsPage = lazy(() => import("./admin/AdminExperimentsPage"));
@@ -45,6 +46,20 @@ function ProtectedRoute({ children, allowedRoles }: { children: ReactNode; allow
   return <>{children}</>;
 }
 
+/** Candidates and recruiters share this address but see different pages. */
+function InterviewsRoute() {
+  const { user } = useAuth();
+  return user?.role === "candidate" ? <Interviews /> : <RecruiterInterviewsPage />;
+}
+
+function SignupRoute() {
+  const { isAuthenticated } = useAuth();
+  const invited = Boolean((useLocation().state as { inviteToken?: string } | null)?.inviteToken);
+  if (!isAuthenticated) return <Signup />;
+  // An invited signup continues to the interview waiting for it.
+  return invited ? <Navigate to="/interviews" replace /> : <RoleHomeRedirect />;
+}
+
 function LogoutRoute() {
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -67,7 +82,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={isAuthenticated ? <RoleHomeRedirect /> : <LandingPage />} />
         <Route path="/login" element={isAuthenticated ? <RoleHomeRedirect /> : <Login />} />
-        <Route path="/signup" element={isAuthenticated ? <RoleHomeRedirect /> : <Signup />} />
+        <Route path="/signup" element={<SignupRoute />} />
         <Route path="/invite/:token" element={<InviteLandingPage />} />
 
         <Route
@@ -80,15 +95,15 @@ function AppContent() {
           {/* Candidate Routes */}
           <Route path="/candidate" element={<CandidateIntelligencePage />} />
             <Route path="/profile" element={<ProtectedRoute allowedRoles={["candidate"]}><CandidateProfile /></ProtectedRoute>} />
-            <Route path="/interviews" element={<ProtectedRoute allowedRoles={["candidate"]}><Interviews /></ProtectedRoute>} />
+            <Route path="/interviews" element={<InterviewsRoute />} />
             <Route path="/mock-interview" element={<Navigate to="/interviews" replace />} />
             <Route path="/interview-history" element={<Navigate to="/interviews" replace />} />
             <Route path="/notifications" element={<ProtectedRoute allowedRoles={["candidate"]}><CandidateNotifications /></ProtectedRoute>} />
           
           {/* Recruiter Routes */}
           <Route path="/recruiter" element={<RecruiterOperationsPage />} />
-          <Route path="/candidates" element={<RecruiterCandidatesPage />} />
-          <Route path="/interviews" element={<RecruiterInterviewsPage />} />
+          <Route path="/candidates" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterCandidatesPage /></ProtectedRoute>} />
+          <Route path="/recruiter/interviews/:interviewId" element={<ProtectedRoute allowedRoles={["recruiter", "admin"]}><RecruiterInterviewReportPage /></ProtectedRoute>} />
           <Route path="/analytics" element={<AnalyticsIntelligencePage />} />
           
           {/* Admin Routes */}
@@ -113,7 +128,7 @@ function AppContent() {
           }
         />
         <Route
-          path="/report"
+          path="/report/:sessionId?"
           element={
             <ProtectedRoute>
               <CandidateInterviewReport />

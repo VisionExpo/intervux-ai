@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Filter, Search, Sparkles, Bell, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Filter, Search, Sparkles, Bell } from "lucide-react";
 import { SurfaceCard } from "../components/ui/SurfaceCard";
 import { StatCard } from "../components/ui/StatCard";
 import { DashboardSkeleton } from "../components/ui/DashboardSkeleton";
@@ -9,12 +10,12 @@ import { DashboardError, EmptyState } from "../components/ui/FeedbackStates";
 import { usePageMeta } from "../hooks/usePageMeta";
 import sharedStyles from "./DashboardShared.module.css";
 import { useRecruiterDashboard } from "../hooks/useDashboard";
+import type { RecruiterCandidate } from "../types/api";
 
 export default function RecruiterOperationsPage() {
   const { data, loading, error } = useRecruiterDashboard();
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("All");
-  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
 
   usePageMeta("Recruiter Dashboard | Intervux AI", "ATS intelligence dashboard with AI candidate ranking, scorecards, and activity stream.");
 
@@ -58,7 +59,8 @@ export default function RecruiterOperationsPage() {
             <select value={stageFilter} onChange={(event) => setStageFilter(event.target.value)} className="bg-transparent text-[var(--text-primary)] border-none outline-none">
               <option value="All" className="text-black">All Stages</option>
               <option value="invited" className="text-black">Invited</option>
-              <option value="in_progress" className="text-black">In Progress</option>
+              <option value="scheduled" className="text-black">Scheduled</option>
+              <option value="in_progress" className="text-black">In progress</option>
               <option value="completed" className="text-black">Completed</option>
             </select>
           </label>
@@ -101,21 +103,19 @@ export default function RecruiterOperationsPage() {
 
       <div className={sharedStyles.bentoGrid}>
         <div className={sharedStyles.bentoColSpan2}>
-          <DataTable<any>
+          <DataTable<RecruiterCandidate>
             columns={[
               { key: "name", label: "Candidate", sortable: true, render: (row) => <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{row.name}</span> },
               { key: "role", label: "Role", sortable: true },
               { key: "status", label: "Status", sortable: true, render: (row) => <span className={sharedStyles.badgePrimary}>{row.status}</span> },
+              { key: "score", label: "Score", sortable: true, render: (row) => row.score == null ? "-" : row.score.toFixed(0) },
               { 
                 key: "actions", 
                 label: "Action", 
                 render: (row) => (
-                  <button 
-                    onClick={() => setSelectedCandidate(row)}
-                    className="text-[var(--accent-ocean)] text-xs font-bold hover:underline"
-                  >
-                    View Intelligence
-                  </button>
+                  row.interview_id
+                    ? <Link to={`/recruiter/interviews/${row.interview_id}`} className="text-[var(--accent-ocean)] text-xs font-bold hover:underline">View report</Link>
+                    : <span className="text-xs text-[var(--text-secondary)]">No interview yet</span>
                 )
               }
             ]}
@@ -143,70 +143,6 @@ export default function RecruiterOperationsPage() {
           )}
         </SurfaceCard>
       </div>
-
-      {/* Candidate Quick Context Modal (Phase 7 Interactivity) */}
-      <AnimatePresence>
-        {selectedCandidate && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-              onClick={() => setSelectedCandidate(null)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-[var(--background-dark)] rounded-[var(--radius-lg)] border border-[var(--border-glass)] p-8 shadow-2xl glass-heavy"
-            >
-              <div className="flex justify-between items-start mb-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-[var(--accent-ocean-glow)] flex items-center justify-center text-[var(--accent-ocean)]">
-                    <UserRound size={24} />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-[var(--text-primary)]">{selectedCandidate.name}</h3>
-                    <p className="text-[var(--text-secondary)] text-sm">{selectedCandidate.role}</p>
-                  </div>
-                </div>
-                <div className={sharedStyles.badgePrimary}>{selectedCandidate.status}</div>
-              </div>
-
-              <div className="space-y-4 mb-8">
-                <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                  <p className="text-xs text-[var(--text-secondary)] uppercase font-bold tracking-wider mb-1">AI Intelligence Prediction</p>
-                  <p className="text-[var(--text-primary)]">Candidate shows 92% alignment with the Senior Frontend role based on initial screening.</p>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-                    <p className="text-[10px] text-[var(--text-secondary)] uppercase font-bold">Skills Match</p>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">High (React, TS)</p>
-                  </div>
-                  <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-                    <p className="text-[10px] text-[var(--text-secondary)] uppercase font-bold">Latency</p>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">0.4s (Tier 1)</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button 
-                  className="flex-1 py-3 bg-[var(--accent-ocean)] text-white rounded-xl font-bold text-sm shadow-lg shadow-sky-500/20"
-                  onClick={() => setSelectedCandidate(null)}
-                >
-                  Full Profile
-                </button>
-                <button 
-                  className="flex-1 py-3 bg-white/5 text-[var(--text-primary)] rounded-xl font-bold text-sm border border-white/10"
-                  onClick={() => setSelectedCandidate(null)}
-                >
-                  Download Report
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </motion.div>
   );
 }
