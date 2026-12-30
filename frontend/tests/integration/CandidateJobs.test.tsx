@@ -34,7 +34,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); authFetch.mockReset(); });
 
 async function open() {
-    const container = document.createElement('div');
+    const container = document.body.appendChild(document.createElement('div'));
     await act(async () => { createRoot(container).render(<MemoryRouter><CandidateJobs /></MemoryRouter>); });
     return container;
 }
@@ -47,6 +47,7 @@ it('applies and leads a selected candidate to the interview', async () => {
     expect(page.textContent).toContain('Not found in your profile: AWS');
     expect(page.querySelector('a[href="/interviews"]')).not.toBeNull();
     expect(applyButton(page)).toBeNull();
+    expect(document.activeElement).toBe(page.querySelector('[role="status"]'));
 });
 
 it('shows why an application was refused', async () => {

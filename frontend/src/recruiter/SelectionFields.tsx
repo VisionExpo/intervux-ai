@@ -15,8 +15,8 @@ export function SelectionFields({ value, onChange }: { value: Selection; onChang
   return (
     <>
       <div>
-        <Input label="Required skills" value={value.skills} onChange={(event) => onChange({ ...value, skills: event.target.value })} placeholder="Python, PostgreSQL, Docker" />
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+        <Input label="Required skills" aria-describedby="required-skills-help" value={value.skills} onChange={(event) => onChange({ ...value, skills: event.target.value })} placeholder="Python, PostgreSQL, Docker" />
+        <p id="required-skills-help" className="mt-2 text-sm text-[var(--text-secondary)]">
           Separate skills with commas. The interview asks about these. If it has no questions for any of them, it uses the candidate's resume.
         </p>
       </div>

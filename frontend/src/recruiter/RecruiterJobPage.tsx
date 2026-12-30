@@ -179,7 +179,7 @@ export default function RecruiterJobPage() {
 
       <DataTable<JobApplication>
         title="Applicants"
-        subtitle="Best match first (up to 100). To interview someone who was not selected, invite them above."
+        subtitle={`Best match first (up to 100). To interview someone who was not selected, ${closed ? "reopen the job and invite them" : "invite them above"}.`}
         emptyText="Nobody has applied to this job yet."
         data={applications.data ?? []}
         rowKey={(row) => row.id}
