@@ -1,4 +1,4 @@
-import { Scenario, ScenarioProvider } from "../core/domain/Scenario";
+import type { Scenario, ScenarioProvider } from "../core/domain/Scenario";
 
 export class JsonScenarioProvider implements ScenarioProvider {
     public async loadScenario(id: string): Promise<Scenario> {

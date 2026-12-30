@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { EventCollector } from '../../../../core/utils/EventCollector';
-import { LogEntry } from '../../../../core/utils/StructuredLogger';
+import type { LogEntry } from '../../../../core/utils/StructuredLogger';
 
 export const EventStreamWidget: React.FC = () => {
     const [events, setEvents] = useState<LogEntry[]>([]);
@@ -79,7 +79,7 @@ export const EventStreamWidget: React.FC = () => {
 
             <div style={{ display: 'flex', flex: 1, gap: '16px', overflow: 'hidden' }}>
                 <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {[...displayEvents].reverse().map((ev, i) => (
+                    {[...displayEvents].reverse().map((ev) => (
                         <div 
                             key={ev.sequence} 
                             onClick={() => setSelectedEvent(ev)}

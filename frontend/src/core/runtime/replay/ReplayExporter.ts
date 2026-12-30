@@ -1,5 +1,5 @@
 import { RuntimeKernel } from "../kernel/RuntimeKernel";
-import { DemoSessionReplay, ReplayTimelineTick } from "./ReplayTypes";
+import type { DemoSessionReplay, ReplayTimelineTick } from "./ReplayTypes";
 import { SnapshotHasher } from "./SnapshotHasher";
 
 export class ReplayExporter {

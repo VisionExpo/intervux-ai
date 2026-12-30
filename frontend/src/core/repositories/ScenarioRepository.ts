@@ -1,4 +1,4 @@
-import { Scenario, ScenarioProvider } from "../domain/Scenario";
+import type { Scenario, ScenarioProvider } from "../domain/Scenario";
 
 export class ScenarioRepository {
     private provider: ScenarioProvider;

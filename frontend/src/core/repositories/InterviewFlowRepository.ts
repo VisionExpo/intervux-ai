@@ -1,4 +1,4 @@
-import { InterviewFlow, InterviewChapter } from "../domain/InterviewChapter";
+import type { InterviewFlow, InterviewChapter } from "../domain/InterviewChapter";
 
 type Subscriber = (flow: InterviewFlow) => void;
 

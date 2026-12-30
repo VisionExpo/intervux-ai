@@ -5,7 +5,7 @@ import { SessionModule } from "../core/runtime/modules/SessionModule";
 import { EventRecorder } from "../core/runtime/modules/EventRecorder";
 import { WorkspaceModule } from "../core/runtime/modules/WorkspaceModule";
 
-const RuntimeContext = createContext<RuntimeKernel | null>(null);
+export const RuntimeContext = createContext<RuntimeKernel | null>(null);
 
 export function RuntimeProvider({ children }: { children: ReactNode }) {
   const kernelRef = useRef<RuntimeKernel | null>(null);

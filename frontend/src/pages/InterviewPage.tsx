@@ -23,17 +23,10 @@ export default function InterviewPage() {
   const navigate = useNavigate();
   const {
     stage,
-    avatarState,
-    avatarText,
-    isSpeaking,
     isConnected,
-    questionIndex,
-    totalQuestions,
     lastEvaluation,
     finalReport,
     audioContextRef,
-    playbackStartTimeRef,
-    visemesRef,
     startAudioStream,
     stopAudioStream,
     lastError,

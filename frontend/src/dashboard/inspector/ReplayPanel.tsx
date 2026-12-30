@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { RuntimeContext } from '../../providers/RuntimeProvider';
 import { ReplayVerifierCore } from '../../core/runtime/replay/ReplayVerifierCore';
-import { DemoSessionReplay } from '../../core/runtime/replay/ReplayTypes';
+import type { DemoSessionReplay } from '../../core/runtime/replay/ReplayTypes';
 import { ReplayMismatchError } from '../../core/runtime/replay/ReplayMismatch';
 
 export const ReplayPanel: React.FC = () => {

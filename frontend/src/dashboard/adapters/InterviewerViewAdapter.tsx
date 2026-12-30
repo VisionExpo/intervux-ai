@@ -19,10 +19,10 @@ export const InterviewerViewAdapter = () => {
 
     return (
         <InterviewerView>
-            <ErrorBoundary fallback={<FallbackOrb isSpeaking={isSpeaking} avatarState={avatarState} avatarText={avatarText} />}>
-                <Suspense fallback={<FallbackOrb isSpeaking={isSpeaking} avatarState={avatarState} avatarText={avatarText} />}>
+            <ErrorBoundary fallback={<FallbackOrb isSpeaking={isSpeaking} avatarText={avatarText} />}>
+                <Suspense fallback={<FallbackOrb isSpeaking={isSpeaking} avatarText={avatarText} />}>
                     {DEMO_LIGHT_MODE ? (
-                        <FallbackOrb isSpeaking={isSpeaking} avatarState={avatarState} avatarText={avatarText} />
+                        <FallbackOrb isSpeaking={isSpeaking} avatarText={avatarText} />
                     ) : (
                         <AvatarInterviewer
                             isSpeaking={isSpeaking}
@@ -42,11 +42,9 @@ export const InterviewerViewAdapter = () => {
 
 function FallbackOrb({
   isSpeaking,
-  avatarState,
   avatarText
 }: {
   isSpeaking: boolean;
-  avatarState: "speaking" | "listening" | "thinking";
   avatarText?: string;
 }) {
   useEffect(() => {

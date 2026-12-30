@@ -1,5 +1,5 @@
 import React from "react";
-import { PreparationSequence, PreparationTask } from "../../core/domain/PreparationTask";
+import type { PreparationSequence } from "../../core/domain/PreparationTask";
 
 interface PreparationWorkspaceProps {
     sequence: PreparationSequence;

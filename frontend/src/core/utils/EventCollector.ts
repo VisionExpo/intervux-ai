@@ -1,4 +1,4 @@
-import { LogEntry } from './StructuredLogger';
+import type { LogEntry } from './StructuredLogger';
 
 type EventListener = (events: LogEntry[]) => void;
 
